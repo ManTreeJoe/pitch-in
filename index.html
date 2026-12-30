@@ -15,7 +15,7 @@ dialog form{grid-template-columns:minmax(0,1fr)}dialog .row input[name=label]{fl
 .qr{text-align:center}.qr img{display:block;margin:auto;width:min(200px,100%)}.qr a{color:#17644e;font-size:14px}
 @media(display-mode:standalone){#install{display:none}}
 </style>
-<header><nav><a class=brand href="#"><svg width="41" height="42" viewBox="0 0 44 44"><path fill="#217757" d="M14 8Q22 -7 30 8Q47 4 39 21Q50 35 32 35Q24 51 15 37Q-3 41 5 24Q-6 10 14 8"/></svg>Pitch In</a><div class=row></div></nav></header>
+<header><nav><a class=brand href="/"><svg width="41" height="42" viewBox="0 0 44 44"><path fill="#217757" d="M14 8Q22 -7 30 8Q47 4 39 21Q50 35 32 35Q24 51 15 37Q-3 41 5 24Q-6 10 14 8"/></svg>Pitch In</a><div class=row></div></nav></header>
 <main></main><footer><a href="#privacy">Privacy policy</a><button class="bare link" id=install onclick="installApp()">Install Pitch In</button><small>v1.1</small></footer><script src="/qr.js"></script><dialog></dialog><div id=toast hidden class=toast role=status></div>
 <script>
 const $=q=>document.querySelector(q),main=$('main'),dlg=$('dialog')
@@ -50,7 +50,7 @@ return {title,id:'sample'+i,kind:i,admin:true,date:iso(d),time:['18:00','19:00',
 })
 localStorage.practice=JSON.stringify(data);return data}
 async function api(id='',b){
-if(id.startsWith('sample')){
+if(/^sample[0-2]$/.test(id)){
 let all=examples(),s=all.find(s=>s.id===id)
 if(!s)throw Error('Unknown sheet')
 if(b){let t=s.slots[b.index];if(b.action==='join'&&t.people.length<t.max)t.people.push({name:b.name,detail:b.detail,mine:true,id:crypto.randomUUID()})
@@ -85,7 +85,9 @@ async function render(){
 const request=++viewId
 dlg.close()
 window.scrollTo(0,0)
-const route=location.hash.slice(1)
+const fragment=location.hash.slice(1)
+if(fragment&&location.pathname!=='/')history.replaceState(null,'','/'+location.hash)
+const route=fragment||location.pathname.match(/^\/([a-z0-9]{16})\/?$/i)?.[1]||''
 if(!route)main.innerHTML=`<!--WELCOME-->`
 else main.innerHTML='<p>Loading…</p>'
 navigation(!route)
@@ -99,6 +101,7 @@ if(!route)return
 if(!['sheets','mine'].includes(route)){
  const data=await api(route)
  if(request===viewId){
+  if(data.code)history.replaceState(null,'','/'+data.code)
   sheet=data;details()
   if(data.admin&&data.unread)api(route,{action:'read',rev:data.rev}).then(updated=>{if(sheet===data)sheet=updated}).catch(()=>{})
  }
@@ -137,7 +140,7 @@ $('form').onsubmit=async e=>{e.preventDefault();let btn=e.submitter||e.target.qu
 if(!dlg.open)dlg.showModal();dlg.scrollTop=0
 }
 function share(){
-const url=location.origin+'/#'+sheet.id
+const url=location.origin+'/'+sheet.code
 const image=qrImage(url)
 modal('Share sheet',`<p>Anyone with this link can view the event and sign up without an account. Only the organizer sees the full list of names.</p>
 <div class=qr><img alt="Scan to open this sign-up sheet" src="${image}"><a download="pitch-in-qr.png" href="${image}">Download QR code</a></div><input aria-label="Sheet link" readonly onclick="this.select()" value="${esc(url)}">
@@ -227,7 +230,9 @@ setInterval(async()=>{
   if(data.length){list=data.sort((a,b)=>a.date.localeCompare(b.date));cards()}
  }catch{}
 },60000)
-window.onhashchange=render
+// Back/forward between two clean sheet URLs has no hashchange event.
+window.onpopstate=()=>{if(!location.hash)render()}
+window.onhashchange=()=>{if(location.hash)render()}
 window.addEventListener('pageshow',event=>{if(event.persisted)render()})
 render()
 </script></html>

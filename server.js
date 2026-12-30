@@ -1,3 +1,22 @@
+// First 8 and last 12 hex digits are random in UUIDv4. Encode those 80
+// bits as 16 lowercase characters, excluding easily confused letters.
+const alphabet='0123456789abcdefghjkmnpqrstvwxyz'
+const linkKey="substr(id,1,8)||substr(id,-12)"
+function sheetCode(id){
+ const bits=BigInt('0x'+id.slice(0,8)+id.slice(-12))
+ let code=''
+ for(let shift=75n;shift>=0n;shift-=5n)code+=alphabet[Number((bits>>shift)&31n)]
+ return code
+}
+function decodeCode(code){
+ let bits=0n
+ for(const char of code.toLowerCase()){
+  const n=alphabet.indexOf(char)
+  if(n<0)return null
+  bits=(bits<<5n)|BigInt(n)
+ }
+ return bits.toString(16).padStart(20,'0')
+}
 const ready=new WeakSet()
 export default {async fetch(req,env,ctx) {
  const {DB}=env
@@ -6,7 +25,7 @@ export default {async fetch(req,env,ctx) {
   const [mime,data]=assets[url.pathname]
   return new Response(Uint8Array.from(atob(data),c=>c.charCodeAt(0)),{headers:{'Content-Type':mime,'Cache-Control':'no-cache'}})
  }
- if(!['/api','/account'].includes(url.pathname))return new Response(page,{headers:{'Content-Type':'text/html;charset=utf-8','Referrer-Policy':'no-referrer'}})
+ if(!['/api','/account'].includes(url.pathname))return new Response(page,{headers:{'Content-Type':'text/html;charset=utf-8','Referrer-Policy':'no-referrer',...(url.pathname==='/'?{}:{'X-Robots-Tag':'noindex, nofollow'})}})
  const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
  const device=req.headers.get('x-device')
  if(!/^[a-f0-9-]{36}$/.test(device||''))return reply('Device key missing',400)
@@ -15,6 +34,7 @@ export default {async fetch(req,env,ctx) {
  await accountTables(DB)
  await DB.prepare('CREATE TABLE IF NOT EXISTS attempts(ip TEXT PRIMARY KEY,bucket INTEGER,hits INTEGER)').run()
  await DB.prepare('CREATE TABLE IF NOT EXISTS sheets(id TEXT PRIMARY KEY,owner TEXT,body TEXT,rev INTEGER DEFAULT 0)').run()
+ await DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS sheet_link ON sheets('+linkKey+')').run()
  ready.add(DB)
  }
  if(Number(req.headers.get('Content-Length'))>32000)return reply('Request too large.',413)
@@ -28,9 +48,15 @@ export default {async fetch(req,env,ctx) {
  const key=user?.id||device
  const show=r=>{
  let s=JSON.parse(r.body),admin=r.owner===key
- return {...s,id:r.id,admin,rev:r.rev,unread:admin?s.unread||0:0,slots:s.slots.map(t=>({...t,people:t.people.map(p=>({name:admin||key===p.key?p.name:'Reserved',detail:p.detail||"",mine:key===p.key,id:p.id}))}))}
+ return {...s,id:r.id,code:sheetCode(r.id),admin,rev:r.rev,unread:admin?s.unread||0:0,slots:s.slots.map(t=>({...t,people:t.people.map(p=>({name:admin||key===p.key?p.name:'Reserved',detail:p.detail||"",mine:key===p.key,id:p.id}))}))}
  }
  let id=url.searchParams.get('id')
+ if(id?.length===16){
+  const keyHex=decodeCode(id)
+  const match=keyHex&&await sql('SELECT id FROM sheets WHERE '+linkKey+'=?',keyHex).first()
+  if(!match)return reply('Sheet unavailable.',404)
+  id=match.id
+ }
  if(req.method==='GET'&&!id)return reply((await sql('SELECT * FROM sheets WHERE owner=? OR EXISTS(SELECT 1 FROM json_tree(body) WHERE key=\'key\' AND value=?)',key,key).all()).results.map(show))
 
  let valid=(v,n)=>typeof v==='string'&&v.trim()&&v.length<=n

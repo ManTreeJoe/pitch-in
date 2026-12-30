@@ -26,7 +26,7 @@ function login(register=false,create=false){
  })
 }
 async function logout(){
- try{await accountRequest({action:'logout'});accountInfo={};main.replaceChildren();location.hash='';render()}catch(e){say(e.message)}
+ try{await accountRequest({action:'logout'});accountInfo={};main.replaceChildren();location.replace('/')}catch(e){say(e.message)}
 }
 function claim(){
  modal('Link existing sheets?',`<p>Move all sheets managed by this browser before accounts were available into <b>${esc(accountInfo.username)}</b>. Only this account will be able to manage them. On a shared device, make sure all those sheets are yours.</p>`,'Link sheets',async()=>{
