@@ -15,3 +15,7 @@ Use the final domain for new events. Organizer access lives in the original brow
 ## Development
 
 Use Node 24 and run `npm ci`, then `npm test`. Run `npm run dev` for a local preview on http://127.0.0.1:4173 with a temporary in-memory database. Run `npm run deploy -- --dry-run` to validate the Worker build. Keep all credentials, live database exports and personal data out of Git.
+
+## License
+
+Pitch In is available under the [MIT License](LICENSE).
