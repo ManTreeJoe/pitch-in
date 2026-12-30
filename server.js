@@ -26,6 +26,12 @@ function allowedSlug(value){
  if(value.length===16&&decodeCode(value))return false
  return !['api','account','privacy','sheets','mine','login','logout','signup','register','admin','settings','support','help','terms','reset','tour','example','assets','contact','about'].includes(value)
 }
+// The link is a bearer credential for one sheet. Only its digest is stored.
+async function issueAdminLink(sheet,id){
+ const token=hex(crypto.getRandomValues(new Uint8Array(24)))
+ sheet.adminHash=await digest(id+':'+token)
+ return '#admin/'+sheetCode(id)+'/'+token
+}
 const ready=new WeakSet()
 export default {async fetch(req,env,ctx) {
  const {DB}=env
@@ -62,9 +68,13 @@ export default {async fetch(req,env,ctx) {
  const user=await currentUser(req,sql)
  if(url.pathname==='/account')return account(req,env,sql,user,device,b,reply)
  const key=user?.id||device
+ const secret=req.headers.get('x-sheet-admin')
+ let authorizedId
+ const canManage=r=>r.owner===key||r.id===authorizedId
  const show=r=>{
- let s=JSON.parse(r.body),admin=r.owner===key
- return {...s,id:r.id,code:sheetCode(r.id),admin,rev:r.rev,unread:admin?s.unread||0:0,slots:s.slots.map(t=>({...t,people:t.people.map(p=>({name:admin||key===p.key?p.name:'Reserved',detail:p.detail||"",mine:key===p.key,id:p.id}))}))}
+ const {adminHash,...s}=JSON.parse(r.body)
+ const admin=canManage(r),owner=r.owner===key
+ return {...s,id:r.id,code:sheetCode(r.id),admin,owner,hasAdminLink:owner&&!!adminHash,rev:r.rev,unread:admin?s.unread||0:0,slots:s.slots.map(t=>({...t,people:t.people.map(p=>({name:admin||key===p.key?p.name:'Reserved',detail:p.detail||"",mine:key===p.key,id:p.id}))}))}
  }
  let id=url.searchParams.get('id')
  if(id&&allowedSlug(id.toLowerCase())){
@@ -79,19 +89,25 @@ export default {async fetch(req,env,ctx) {
  }
  if(req.method==='GET'&&!id)return reply((await sql('SELECT * FROM sheets WHERE owner=? OR EXISTS(SELECT 1 FROM json_tree(body) WHERE key=\'key\' AND value=?)',key,key).all()).results.map(show))
 
+ const current=id?await sql('SELECT * FROM sheets WHERE id=?',id).first():null
+ if(id&&!current)return reply('Sheet unavailable.',404)
+ if(current&&secret&&/^[0-9a-f]{48}$/.test(secret)){
+  if(JSON.parse(current.body).adminHash===await digest(id+':'+secret))authorizedId=id
+ }
  let valid=(v,n)=>typeof v==='string'&&v.trim()&&v.length<=n
  if((!id&&b.action==='create')||(id&&b.action==='edit')){
- if(!user&&!id)return reply('Log in to create a sheet.',401)
+ if(!id&&b.accountRequired&&!user)return reply('Your session expired. Log in again or create the sheet without an account.',401)
  const {title,date,time,place,kind,notes,slots}=b
  if(!valid(title,60)||!valid(place,90)||!/^\d{4}-\d\d-\d\d$/.test(date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||![0,1,2].includes(kind)||typeof notes!='string'||notes.length>500||!Array.isArray(slots)||(!slots.length&&b.openList!==true)||slots.length>50||slots.some(t=>!t||!valid(t.label,60)||!Number.isInteger(t.max)||t.max<1||t.max>100))return reply('Check the sheet details.',400)
  const draft={title,date,time,place,kind,notes,openList:b.openList===true,slots:slots.map(({label,max})=>({label,max,people:[]}))}
  if(!id){
   id=crypto.randomUUID()
+  const adminLink=await issueAdminLink(draft,id)
   await sql('INSERT INTO sheets(id,owner,body) VALUES(?,?,?)',id,key,JSON.stringify(draft)).run()
-  return reply({id})
+  return reply({id,adminLink})
  }
- const original=await sql('SELECT * FROM sheets WHERE id=? AND owner=?',id,key).first()
- if(!original)return reply('Only the organizer can edit this sheet.',403)
+ const original=current
+ if(!canManage(original))return reply('Only the organizer can edit this sheet.',403)
  const previous=JSON.parse(original.body)
  const used=new Set()
  for(const [i,input] of slots.entries()){
@@ -103,17 +119,25 @@ export default {async fetch(req,env,ctx) {
  }
  if(previous.slots.some((t,i)=>!t.custom&&t.people.length&&!used.has(i)))return reply('Remove sign-ups before removing an occupied row.',400)
  draft.slots.push(...previous.slots.filter(t=>t.custom))
+ draft.adminHash=previous.adminHash
  draft.slug=previous.slug
  draft.closed=!!previous.closed
  draft.unread=previous.unread||0
  if(original.rev!==b.rev||!(await sql('UPDATE sheets SET body=?,rev=rev+1 WHERE id=? AND rev=?',JSON.stringify(draft),id,b.rev).run()).meta.changes)return reply('Sheet changed. Refresh and try again.',409)
  return reply({id})
  }
- const r=await sql('SELECT * FROM sheets WHERE id=?',id||'').first()
+ const r=current
  if(!r)return reply('Sheet unavailable.',404)
  if(req.method==='GET')return reply(show(r))
  const s=JSON.parse(r.body)
- if(r.owner!==key&&!['join','offer'].includes(b.action))return reply('Only the organizer can change or remove sign-ups.',403)
+ if(!canManage(r)&&!['join','offer'].includes(b.action))return reply('Only the organizer can change or remove sign-ups.',403)
+ if(['replaceAdminLink','revokeAdminLink'].includes(b.action)){
+  if(r.owner!==key)return reply('Only the sheet owner can manage private links.',403)
+  delete s.adminHash
+  const adminLink=b.action==='replaceAdminLink'?await issueAdminLink(s,id):null
+  if(b.rev!==r.rev||!(await sql('UPDATE sheets SET body=?,rev=rev+1 WHERE id=? AND owner=? AND rev=?',JSON.stringify(s),id,key,r.rev).run()).meta.changes)return reply('Sheet changed. Refresh and try again.',409)
+  return reply({adminLink})
+ }
  if(b.action==='link'){
   if(typeof b.slug!=='string')return reply('Invalid link.',400)
   const slug=b.slug.trim().toLowerCase()
@@ -122,7 +146,7 @@ export default {async fetch(req,env,ctx) {
   if(slug)s.slug=slug
   else delete s.slug
   try{
-   const result=await sql('UPDATE sheets SET body=?,rev=rev+1 WHERE id=? AND owner=? AND rev=?',JSON.stringify(s),id,key,r.rev).run()
+   const result=await sql('UPDATE sheets SET body=?,rev=rev+1 WHERE id=? AND owner=? AND rev=?',JSON.stringify(s),id,r.owner,r.rev).run()
    if(!result.meta.changes)return reply('Sheet changed. Refresh and try again.',409)
   }catch(error){
    if(String(error).includes('name taken'))return reply('That link is taken. Try adding a date or group name.',409)
@@ -131,14 +155,14 @@ export default {async fetch(req,env,ctx) {
   return reply(show({...r,rev:r.rev+1,body:JSON.stringify(s)}))
  }
  if(b.action==='delete'){
-  if(b.rev!==r.rev||!(await sql('DELETE FROM sheets WHERE id=? AND owner=? AND rev=?',id,key,b.rev).run()).meta.changes)return reply('Sheet changed. Refresh before deleting.',409)
+  if(b.rev!==r.rev||!(await sql('DELETE FROM sheets WHERE id=? AND owner=? AND rev=?',id,r.owner,b.rev).run()).meta.changes)return reply('Sheet changed. Refresh before deleting.',409)
   return reply({deleted:true})
  }
  const detail=b.detail??''
  if(typeof detail!=='string'||detail.length>120)return reply('Use up to 120 characters for item details.',400)
  if(b.action==='read'&&b.rev===r.rev)s.unread=0
- else if(b.action==='close'&&r.owner===key)s.closed=!s.closed
- else if(b.action==='enableList'&&r.owner===key)s.openList=true
+ else if(b.action==='close'&&canManage(r))s.closed=!s.closed
+ else if(b.action==='enableList'&&canManage(r))s.openList=true
  else if(b.action==='offer'){
  if(!s.openList||s.closed)return reply('This sheet is not accepting items.',409)
  if(!valid(b.label,60)||!valid(b.name,40))return reply('Enter an item and your name.',400)
@@ -169,7 +193,7 @@ export default {async fetch(req,env,ctx) {
  else return reply('This spot is unavailable. Refresh to see changes.',409)
  if(t.custom&&!t.people.length)s.slots.splice(b.index,1)
  }
- const alert=['join','offer'].includes(b.action)&&r.owner!==key
+ const alert=['join','offer'].includes(b.action)&&!canManage(r)
  if(alert)s.unread=(s.unread||0)+1
  if(!(await sql('UPDATE sheets SET body=?,rev=rev+1 WHERE id=? AND rev=?',JSON.stringify(s),id,r.rev).run()).meta.changes)return reply('Sheet changed. Refresh and try again.',409)
  if(alert&&mailEnabled(env)){

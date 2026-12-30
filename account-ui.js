@@ -26,10 +26,10 @@ function login(register=false,create=false){
  })
 }
 async function logout(){
- try{await accountRequest({action:'logout'});accountInfo={};main.replaceChildren();location.replace('/')}catch(e){say(e.message)}
+ try{forgetPrivateAccess();await accountRequest({action:'logout'});accountInfo={};main.replaceChildren();location.replace('/')}catch(e){say(e.message)}
 }
 function claim(){
- modal('Link existing sheets?',`<p>Move all sheets managed by this browser before accounts were available into <b>${esc(accountInfo.username)}</b>. Only this account will be able to manage them. On a shared device, make sure all those sheets are yours.</p>`,'Link sheets',async()=>{
+ modal('Link existing sheets?',`<p>Move all sheets created without an account in this browser into <b>${esc(accountInfo.username)}</b>. Existing private links will still work until you revoke them. On a shared device, make sure all those sheets are yours.</p>`,'Link sheets',async()=>{
  await accountRequest({action:'claim'});dlg.close();home()
  })
 }
@@ -39,7 +39,7 @@ function navigation(landing){
  '<button class="bare exampleNav" onclick="location.hash=\'sample0\'">Example</button>':
  '<button class="bare personal" onclick="home(2)">My sign-ups</button>')+
  (signed?'<button class=bare onclick="settings()">Account</button>':'<button class=bare onclick="login()">Log in</button>')+
- (landing?(signed||accountInfo.legacy?'<button class=green onclick="home()">My sheets</button>':'<button class=green onclick="login(true)">Get started</button>'):'<button class=green onclick="createSheet()">New sheet</button>')
+ (landing?(signed||accountInfo.legacy?'<button class=green onclick="home()">My sheets</button>':'<button class=green onclick="createSheet()">Get started</button>'):'<button class=green onclick="createSheet()">New sheet</button>')
 }
 function home(n=0){
  tab=n

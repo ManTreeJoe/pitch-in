@@ -27,7 +27,7 @@ async function protectedPost(env,req,b,sql,device){
  const signup=['join','offer'].includes(b.action)
  if(await exceeds(sql,signup?'guest':'auth',ip,signup?120:30))return false
  if(signup&&await exceeds(sql,'device',device,20))return false
- if(challengeEnabled(env)&&['register','sendCode','forgot','join','offer','login'].includes(b.action)){
+ if(challengeEnabled(env)&&['register','sendCode','forgot','join','offer','create','login'].includes(b.action)){
   if(typeof b.challenge!=='string'||!b.challenge)return false
   try{
    const res=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:new URLSearchParams({secret:env.TURNSTILE_SECRET_KEY,response:b.challenge})})

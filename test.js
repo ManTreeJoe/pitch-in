@@ -88,7 +88,7 @@ assert.equal((await call(guest,drinks))[1].slots[1].people[0].name,'Reserved')
 console.log('Organizer permissions passed')
 
 const remote=crypto.randomUUID(),other=crypto.randomUUID()
-assert.equal((await call(remote,'',{...blank,openList:true}))[0],401)
+assert.equal((await call(remote,'',{...blank,openList:true,accountRequired:true}))[0],401)
 assert.equal(await authenticate(remote,'login'),200)
 assert.equal((await call(remote,drinks))[1].admin,true)
 assert.equal((await call(remote,drinks,edit))[0],200)
@@ -179,10 +179,10 @@ assert.equal((await manage(restore))[0],200)
 assert.equal((await manage(restore))[0],400)
 assert.equal(await authenticate(org,'login',password,email),200)
 assert.equal((await manage({action:'password',password,next:reset.password}))[0],200)
-assert.equal((await call(org,'',draft))[0],401)
+assert.equal((await call(org,'',{...draft,accountRequired:true}))[0],401)
 assert.equal(await authenticate(org,'login',reset.password,'group'),200)
 assert.equal((await manage({action:'logoutAll',password:reset.password}))[0],200)
-assert.equal((await call(org,'',draft))[0],401)
+assert.equal((await call(org,'',{...draft,accountRequired:true}))[0],401)
 globalThis.fetch=network
 console.log('Verification, recovery, email alerts, spam protection and sheet lifecycle passed')
 const alias=(slug,previous='')=>({action:'link',slug,previous})
@@ -205,3 +205,58 @@ assert.equal((await call(owner,first,alias('','friday-potluck')))[0],200)
 assert.equal((await call(owner,first,alias('youth-potluck')))[0],200)
 assert.equal((await call(visitor,'friday-potluck'))[0],404)
 console.log('Custom link permissions, conflicts, renaming, removal and original links passed')
+
+// Neither a public address nor the browser identifier of a link recipient
+// grants access to a different sheet or allows taking permanent ownership.
+const creator=crypto.randomUUID(),delegate=crypto.randomUUID()
+const [createdStatus,created]=await call(creator,'',draft)
+assert.equal(createdStatus,200)
+assert.match(created.adminLink,/^#admin\/[a-z0-9]{16}\/[a-f0-9]{48}$/)
+const [_,publicId,secret]=created.adminLink.split('/')
+async function manageWith(token,body,id=publicId){
+ const result=await app.fetch(new Request('https://example.org/api?id='+id,{
+  method:body?'POST':'GET',headers:{'x-device':delegate,'x-sheet-admin':token},body:body?JSON.stringify(body):undefined
+ }),{DB})
+ return [result.status,await result.json()]
+}
+const publicView=(await call(visitor,publicId))[1]
+assert.equal(publicView.admin,false)
+assert.equal(publicView.owner,false)
+assert.equal((await call(creator))[1][0].owner,true)
+assert.equal((await manageWith(secret,undefined,first))[1].admin,false)
+assert.equal((await manageWith('0'.repeat(48)))[1].admin,false)
+assert.equal((await call(visitor,publicId,submit))[0],200)
+const privateView=(await manageWith(secret))[1]
+assert.equal(privateView.admin,true)
+assert.equal(privateView.owner,false)
+assert.equal(privateView.slots[0].people[0].name,submit.name)
+for(const result of [publicView,privateView,(await call(creator,publicId))[1]]){
+ assert.equal('adminHash' in result,false)
+ assert.equal(JSON.stringify(result).includes(secret),false)
+ assert.equal('adminLink' in result,false)
+}
+assert.equal((await manageWith(secret,{action:'replaceAdminLink',rev:privateView.rev}))[0],403)
+assert.equal((await manageWith(secret,{action:'revokeAdminLink',rev:privateView.rev}))[0],403)
+assert.equal((await manageWith(secret,{...changes,rev:privateView.rev}))[0],200)
+assert.equal((await manageWith(secret,alias('test-organizer')))[0],200)
+assert.equal((await manageWith(secret,{action:'close'}))[1].closed,true)
+const rotate=async(action,device=creator,address=publicId)=>{
+ const info=(await call(device,address))[1]
+ return call(device,address,{action,rev:info.rev})
+}
+const [rotateStatus,replacement]=await rotate('replaceAdminLink')
+assert.equal(rotateStatus,200)
+const fresh=replacement.adminLink.split('/')[2]
+assert.notEqual(fresh,secret)
+assert.equal((await manageWith(secret,{action:'close'}))[0],403)
+assert.equal((await manageWith(secret))[1].slots[0].people[0].name,'Reserved')
+assert.equal((await manageWith(fresh,{action:'close'}))[1].closed,false)
+assert.equal((await rotate('revokeAdminLink'))[0],200)
+assert.equal((await manageWith(fresh))[1].admin,false)
+assert.equal((await call(creator,'test-organizer'))[1].owner,true)
+const accountSheet=(await call(owner,'',draft))[1]
+assert.ok(accountSheet.adminLink)
+assert.equal((await manageWith(accountSheet.adminLink.split('/')[2],undefined,accountSheet.id))[1].admin,true)
+assert.equal((await rotate('revokeAdminLink',owner,accountSheet.id))[0],200)
+assert.equal((await call(owner,accountSheet.id))[1].owner,true)
+console.log('Account-free creation, private link isolation, replacement and revocation passed')

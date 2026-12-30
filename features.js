@@ -1,6 +1,6 @@
 let widget,turnstileReady
 async function protect(body){
- if(!body||!['register','login','sendCode','forgot','join','offer'].includes(body.action))return
+ if(!body||!['register','login','sendCode','forgot','join','offer','create'].includes(body.action))return
  body.website=dlg.querySelector('[name=website]')?.value||''
  if(!accountInfo.siteKey)return
  if(!turnstileReady)turnstileReady=new Promise((ok,fail)=>{
@@ -92,9 +92,9 @@ function deleteSheet(){
 function privacy(){
  main.innerHTML=`<article class="detail box stack"><h1>Privacy policy</h1>
  <p>Pitch In helps groups coordinate events. Share sheet links only with people you trust. Anyone who receives a link can open it, including people it’s forwarded to.</p>
- <h2>What others see</h2><p>Anyone with the link sees the event details, sign-up counts, items and item descriptions. Your organizer sees the names of everyone who signs up. Other guests see only their own names. A shared browser can show previous sign-ups.</p>
+ <h2>What others see</h2><p>Anyone with the link sees the event details, sign-up counts, items and item descriptions. Your organizer and anyone with the private admin link can see the names of everyone who signs up, edit entries, or delete the sheet. Keep the private link secret. Other guests see only their own names. A shared browser can show previous sign-ups.</p>
  <p>Use a nickname and avoid putting phone numbers, private addresses or sensitive information in public fields. Adults should coordinate sign-ups for children under 13. Children under 13 should not submit personal information.</p>
- <h2>What we store</h2><p>Cloudflare hosts the app and stores sheets, entries, device identifiers, accounts, salted password hashes, verified emails and notification settings. We use a browser identifier in local storage to recognize your sign-ups and a secure session cookie for organizer login. Sessions last up to 30 days. Practice sheets stay in the browser.</p>
+ <h2>What we store</h2><p>Cloudflare hosts the app and stores sheets, entries, device identifiers, accounts, salted password hashes, verified emails and notification settings. We use a browser identifier in local storage to recognize your sign-ups and sheets created without an account, tab storage for private links you open, and a secure session cookie for organizer login. Sessions last up to 30 days. Practice sheets stay in the browser.</p>
  <h2>Service providers</h2><p>Cloudflare processes connection data to serve the site and prevent spam. We use short-lived counts linked to hashed network or browser identifiers. Cloudflare Turnstile can check traffic for abuse when enabled. When email is enabled, Resend processes addresses and sends verification, reset and optional sign-up messages. QR codes are generated in your browser.</p>
  <h2>Retention and requests</h2><p>Entries stay until the organizer removes them or deletes the sheet. Closing a sheet keeps its data. Custom link names remain reserved after deletion so old invitations cannot lead to another event. Contact your organizer to correct or remove an entry. Accounts remain until removed. For account or privacy requests, contact the site operator through your organizer. Do not send passwords or codes. Verification and email reset codes expire after 15 minutes. Recovery codes expire when used, replaced or the password changes.</p>
  <button onclick="history.length>1?history.back():location.hash=''">Back</button></article>`

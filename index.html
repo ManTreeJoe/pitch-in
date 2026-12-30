@@ -16,6 +16,7 @@ dialog form{grid-template-columns:minmax(0,1fr)}dialog .row input[name=label]{fl
 @media(display-mode:standalone){#install{display:none}}
 .slugBox{display:flex;align-items:center;padding-left:10px;flex-wrap:wrap;border:1px solid #bdcdc3;border-radius:12px;background:#f6f9f6;color:#50665a;font-weight:400}
 .slugBox input{flex:1;min-width:120px;padding-left:5px;color:#164c3c;font-weight:bold;border:0}
+.saveReminder svg{width:58px;flex:none}.saveReminder h3{letter-spacing:-.5px}
 </style>
 <header><nav><a class=brand href="/"><svg width="41" height="42" viewBox="0 0 44 44"><path fill="#217757" d="M14 8Q22 -7 30 8Q47 4 39 21Q50 35 32 35Q24 51 15 37Q-3 41 5 24Q-6 10 14 8"/></svg>Pitch In</a><div class=row></div></nav></header>
 <main></main><footer><a href="#privacy">Privacy policy</a><button class="bare link" id=install onclick="installApp()">Install Pitch In</button><small>v1.1</small></footer><script src="/qr.js"></script><dialog></dialog><div id=toast hidden class=toast role=status></div>
@@ -64,10 +65,21 @@ if(b.action==='close')s.closed=!s.closed
 localStorage.practice=JSON.stringify(all)}
 return s}
 await protect(b)
-let r=await fetch('/api'+(id?'?id='+encodeURIComponent(id):''),{method:b?'POST':'GET',headers:{'x-device':key},body:b?JSON.stringify(b):undefined})
+const headers={'x-device':key}
+if(hasAccessFor(id))headers['x-sheet-admin']=privateAccess.token
+let r=await fetch('/api'+(id?'?id='+encodeURIComponent(id):''),{method:b?'POST':'GET',headers,body:b?JSON.stringify(b):undefined})
 if(r.status===401){accountInfo={};navigation(!location.hash)}
 if(!r.headers.get('content-type')?.includes('json'))throw Error('Could not load sheets. Please refresh.')
-let data=await r.json();if(!r.ok)throw Error(data);return data
+let data=await r.json()
+if(r.status===403&&hasAccessFor(id)&&sheet?.id===id){endAccess();throw Error('Admin access is no longer available.')}
+if(!r.ok)throw Error(data)
+if(hasAccessFor(id)&&data.id&&data.code===privateAccess.code){
+ if(data.admin&&!data.owner){
+  privateAccess={...privateAccess,id:data.id,slug:data.slug}
+  sessionStorage.setItem('pitchAccess',JSON.stringify(privateAccess))
+ }else forgetPrivateAccess()
+}
+return data
 }
 const date=s=>new Date(s.date+'T'+s.time),time=s=>date(s).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),mine=s=>s.slots.some(t=>t.people.some(p=>p.mine)),sample=s=>s.id.startsWith('sample')
 function stats(s){
@@ -87,6 +99,7 @@ async function render(){
 const request=++viewId
 dlg.close()
 window.scrollTo(0,0)
+const entering=openPrivateLink()
 const fragment=location.hash.slice(1)
 if(fragment&&location.pathname!=='/')history.replaceState(null,'','/'+location.hash)
 const route=fragment||location.pathname.match(/^\/([a-z0-9-]{3,48})\/?$/i)?.[1]||''
@@ -105,6 +118,12 @@ if(!['sheets','mine'].includes(route)){
  if(request===viewId){
   if(data.code)history.replaceState(null,'','/'+(data.slug||data.code))
   sheet=data;details()
+  if(entering&&!data.admin)say('This private link is no longer active. Showing the guest view.')
+  if(pendingLink?.id===data.id){
+   const issued=pendingLink
+   pendingLink=null
+   presentLink(issued.fragment,issued.created)
+  }
   if(data.admin&&data.unread)api(route,{action:'read',rev:data.rev}).then(updated=>{if(sheet===data)sheet=updated}).catch(()=>{})
  }
  return
@@ -133,12 +152,14 @@ ${s.admin||p.mine?`<div class="between meta wrap"><b>${esc(p.name)}${p.mine?' (y
 ${s.admin?`<button class="bare link" onclick="editDetail(${i},'${p.id}')">Edit</button>
 <button class="bare link" onclick="removeSpot(${i},'${p.id}')">Remove</button>`:''}</div></div>`:''}
 ${p.detail?`<p class=meta>• ${esc(p.detail)}</p>`:''}</div>`).join('')}</div>`).join('')}</div>
+${s.owner&&!sample(s)?'<button class=soft onclick="privateSettings()">Private admin link</button>':''}
+${s.admin&&!s.owner&&!sample(s)?'<div class="pref stack"><b>Managing with a private link</b><p>Use Share sheet for guests. End access when you’re done on this device.</p><button onclick="endAccess()">End admin access</button></div>':''}
 ${s.admin&&!s.openList&&!s.closed?`<button class=soft onclick="change({action:'enableList'})">Allow people to add their own items</button>`:''}
-${s.admin?`<button onclick="change({action:'close'})">${s.closed?'Reopen':'Close'} sign-ups</button><small>${s.admin&&accountInfo.username&&!sample(s)?'You can manage this sheet from any device by logging in.':sample(s)?'Practice changes are saved only on this browser.':'Keep this browser’s site data or link your sheets to an account from All sheets.'}</small>`:''}</div>`
+${s.admin?`<button onclick="change({action:'close'})">${s.closed?'Reopen':'Close'} sign-ups</button><small>${s.admin&&!s.owner&&!sample(s)?'Private access applies only to this sheet.':s.admin&&accountInfo.username&&!sample(s)?'You can manage this sheet from any device by logging in.':sample(s)?'Practice changes are saved only on this browser.':'Keep this browser’s site data or link your sheets to an account from All sheets.'}</small>`:''}</div>`
 }
 function modal(title,html,submit,callback){
-dlg.innerHTML=`<form><div class=between><h2>${esc(title)}</h2><button type=button aria-label=Close class=bare onclick="dlg.close()">${icon('x')}</button></div>${html}<label class=trap aria-hidden=true>Website<input name=website autocomplete=off tabindex=-1></label><div id=check></div><p id=err role=alert hidden></p><button class=green>${submit}</button></form>`
-$('form').onsubmit=async e=>{e.preventDefault();let btn=e.submitter||e.target.querySelector('button.green');btn.disabled=true;try{await callback(new FormData(e.target))}catch(e){say(e.message)}finally{btn.disabled=false}}
+dlg.innerHTML=`<form><div class=between><h2>${esc(title)}</h2><button type=button aria-label=Close class=bare onclick="dlg.close()">${icon('x')}</button></div>${html}<label class=trap aria-hidden=true>Website<input name=website autocomplete=off tabindex=-1></label><div id=check></div><p id=err role=alert hidden></p><button type=submit class=green>${submit}</button></form>`
+$('form').onsubmit=async e=>{e.preventDefault();let btn=e.submitter||e.target.querySelector('button[type=submit]');btn.disabled=true;try{await callback(new FormData(e.target))}catch(e){say(e.message)}finally{btn.disabled=false}}
 if(!dlg.open)dlg.showModal();dlg.scrollTop=0
 }
 function customizeLink(){
@@ -162,7 +183,7 @@ function customizeLink(){
 function share(){
 const url=location.origin+'/'+(sheet.slug||sheet.code)
 const image=qrImage(url)
-modal('Share sheet',`<p>Anyone with this link can view the event and sign up without an account. Only the organizer sees the full list of names.</p>
+modal('Share sheet',`<p>Anyone with this link can view the event and sign up without an account. Only organizers see the full list of names. This guest link does not grant editing access.</p>
 ${sheet.admin?`<button class=soft type=button onclick="customizeLink()">${sheet.slug?'Edit custom link':'Customize link'}</button>`:''}
 <div class=qr><img alt="Scan to open this sign-up sheet" src="${image}"><a download="pitch-in-qr.png" href="${image}">Download QR code</a></div><input aria-label="Sheet link" readonly onclick="this.select()" value="${esc(url)}">
 ${navigator.share?'<button type="button" id="sendLink">Share via Messages or other apps</button>':''}`,'Copy link',async()=>{
@@ -218,16 +239,20 @@ if(index!==null){
 }
 function createSheet(mode){
 const editing=mode==='edit',copy=mode==='duplicate',original=sheet
-if(!editing&&!accountInfo.username)return login(true,true)
-modal(editing?'Edit sheet':copy?'Duplicate sheet':'New sign-up sheet',`<label>Event name<input name=title placeholder="Friday night dinner" required maxlength=60></label><label>Type<select name=kind>${kinds.map((k,i)=>'<option value='+i+'>'+k+'</option>').join('')}</select></label><div style="display:grid;grid-template-columns:55% 43%;gap:2%"><label>Date<input type=date name=date min="${editing&&original.date<today?original.date:today}" required></label><label>Start time<input type=time name=time required></label></div><label>Location<input name=place required maxlength=90></label><label>Notes (optional)<textarea name=notes maxlength=500></textarea></label><label class=openOption><input type=checkbox name=openList><span>Open list<small>Let people add their own items. You can leave the preset spots blank.</small></span></label><b>Preset items or roles and number of spots</b><div class=stack id=slots></div><button type=button onclick="addRow()">+ Add preset spot</button><small>${editing?'Existing sign-ups stay with their rows. Remove sign-ups first to delete an occupied row.':copy?'Your copy starts open with empty preset spots. Sign-ups and participant items stay on the original sheet.':'You can manage this sheet from any device with your organizer account.'}</small>`,editing?'Save changes':copy?'Create copy':'Create sheet',async f=>{
+
+modal(editing?'Edit sheet':copy?'Duplicate sheet':'New sign-up sheet',`<label>Event name<input name=title placeholder="Friday night dinner" required maxlength=60></label><label>Type<select name=kind>${kinds.map((k,i)=>'<option value='+i+'>'+k+'</option>').join('')}</select></label><div style="display:grid;grid-template-columns:55% 43%;gap:2%"><label>Date<input type=date name=date min="${editing&&original.date<today?original.date:today}" required></label><label>Start time<input type=time name=time required></label></div><label>Location<input name=place required maxlength=90></label><label>Notes (optional)<textarea name=notes maxlength=500></textarea></label><label class=openOption><input type=checkbox name=openList><span>Open list<small>Let people add their own items. You can leave the preset spots blank.</small></span></label><b>Preset items or roles and number of spots</b><div class=stack id=slots></div><button type=button onclick="addRow()">+ Add preset spot</button><small>${editing?'Existing sign-ups stay with their rows. Remove sign-ups first to delete an occupied row.':copy?'Your copy starts open with empty preset spots. Sign-ups and participant items stay on the original sheet.':accountInfo.username?'Saved to your account. You’ll also get a private admin link.':'No account needed. Save the private admin link after creating your sheet.'}</small>`,editing?'Save changes':copy?'Create copy':'Create sheet',async f=>{
 const slots=[...$('#slots').children].map(row=>({
  label:row.querySelector('[name=label]').value.trim(),max:+row.querySelector('[name=max]').value,
  index:row.dataset.index===undefined?null:+row.dataset.index
 })).filter(t=>t.label)
 if(!slots.length&&!f.has('openList'))throw Error('Add a preset spot or select Open list.')
-const data=await api(editing?original.id:'',{...Object.fromEntries(f),rev:editing?original.rev:undefined,action:editing?'edit':'create',openList:f.has('openList'),kind:+f.get('kind'),slots})
+const data=await api(editing?original.id:'',{...Object.fromEntries(f),rev:editing?original.rev:undefined,action:editing?'edit':'create',accountRequired:!!accountInfo.username,openList:f.has('openList'),kind:+f.get('kind'),slots})
 tab=0;dlg.close()
-if(editing)render();else location.hash=data.id
+if(editing)render()
+else{
+ pendingLink={id:data.id,fragment:data.adminLink,created:true}
+ location.hash=data.id
+}
 })
 if(editing||copy){
  const fields=$('form').elements
@@ -243,7 +268,7 @@ if(!$('#slots').children.length)addRow()
 }
 setInterval(async()=>{
  const route=location.hash
- if(document.hidden||dlg.open||!accountInfo.username||route!=='#sheets')return
+ if(document.hidden||dlg.open||(!accountInfo.username&&!accountInfo.legacy)||route!=='#sheets')return
  try{
   const data=await api()
   if(location.hash!==route||dlg.open||!$('.grid'))return
