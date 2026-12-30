@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "pitchinlist",
+  "main": "dist/server/index.js",
+  "compatibility_date": "2025-10-01",
+  "workers_dev": true,
+  "build": { "command": "node build.js" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "pitchinlist-db" }
+  ]
+}
