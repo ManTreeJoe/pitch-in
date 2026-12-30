@@ -7,16 +7,39 @@ A mobile-friendly sign-up sheet for potlucks, activities and volunteer shifts. O
 1. In the [Cloudflare dashboard](https://dash.cloudflare.com/), select **Workers & Pages → Create application → Import a repository** (or **Connect GitHub**). Choose Workers. The app uses server code and a D1 database.
 2. Give Cloudflare access to this repository and select it. Use Worker name **pitchinlist**, production branch **main**, and the repository root. Use Node 24. Set the build command to `npm test` and deploy command to `npx wrangler deploy`.
 3. Deploy. Wrangler can provision the D1 database on first deployment. If prompted, create or select **pitchinlist-db** for binding **DB**. Keep the same database on future deployments. The app creates its table on first use.
-4. Visit the workers.dev URL, create a test sheet and open its shared link in a private window. Check that a guest can sign up and only the original browser can edit or remove the signup.
+4. Visit the workers.dev URL, create a test sheet and open its shared link in a private window. Check that a guest can sign up and only the organizer can edit or remove the signup.
 5. In the Worker, select **Settings → Domains & Routes → Add → Custom Domain**. Enter the domain you own and confirm the DNS changes after reviewing them. Cloudflare manages the DNS record and certificate. Check HTTPS before sharing the address.
 
 ## Organizer accounts
 
-Create an organizer account with a username and a password of at least 12 characters. Save your password in a password manager. There is no password recovery service. Log in from another device on the same deployment to manage sheets. Sessions expire after 30 days. Log out on shared devices.
+Create an organizer account with a username and a password of at least 12 characters. Save your password in a password manager. In **Account → Generate recovery code**, save a single-use backup in a safe place. Use **Forgot password?** to enter it. Changing or resetting a password invalidates all sessions and earlier codes. Log in from another device on the same deployment to manage sheets. Sessions expire after 30 days. Log out on shared devices.
 
 For sheets created before accounts were available, sign in on the original browser and hostname. Select **My sheets → Link existing sheets to an account**. Only link sheets you own. Linking moves all sheets managed by that browser into the signed-in account. Separate deployments with different databases do not share accounts or sheets.
 
 Anyone with a sheet URL can view event information and item details. Avoid sensitive information in shared fields. Guests can see their own entries on the browser where they signed up. Only the organizer sees the full list of names.
+
+## Version 1.1
+
+- Open an organizer-owned sheet to edit event information and preset spots, duplicate the event without sign-ups, or permanently delete it. The server rejects stale edits and prevents removal of occupied rows.
+- **Share sheet** generates a downloadable QR code locally. Anyone with the code has the same access as someone with the link.
+- New sign-ups appear on the organizer dashboard. It refreshes every minute while visible. Viewing a sheet clears its unread count.
+- Use **Install Pitch In** in the footer for phone installation. HTTPS is required. The service worker serves an offline notice and never stores private responses.
+- See the [privacy policy](https://pitchinlist.com/#privacy). The same D1 database continues to hold existing users and sheets. New tables are created automatically.
+
+## Cloudflare settings for email and spam protection
+
+Open **Workers & Pages → pitch-in → Settings → Variables and Secrets** on your production Worker. Use runtime secrets for the values below, including the sender and site key so they persist across Wrangler deployments. Never commit credentials. The Turnstile site key is public in the browser.
+
+### Verification, password resets and email alerts
+
+1. In [Resend](https://resend.com/domains), verify a sending domain you control. Add its requested DNS records. Create a sending-only API key scoped to that domain.
+2. Add **RESEND_API_KEY** and **EMAIL_FROM** together to the Worker. Use a verified sender such as `Pitch In <hello@notify.pitchinlist.com>` if you verified `notify.pitchinlist.com`. Deploy the changes. Alert links default to https://pitchinlist.com. For another deployment, set **APP_ORIGIN** to its trusted HTTPS origin.
+3. Register with a test email and use the code within 15 minutes. Existing organizers can use **Account → Verify email**. Log in using the username or verified address. Try **Forgot password?** and opt into sign-up emails in **Account**. Email alerts omit participant names and are limited to ten per organizer per ten minutes.
+4. Without both settings, registration uses usernames, recovery requires a previously saved backup code and notifications appear in the app. Accounts without a verified email or backup code cannot self-recover.
+
+### Spam protection
+
+Rate limits and a hidden spam field work without external settings. To enable an additional challenge, create a [Cloudflare Turnstile](https://dash.cloudflare.com/) managed widget for your live hostname. Add **TURNSTILE_SITE_KEY** and **TURNSTILE_SECRET_KEY** together and deploy. Check a real guest link after enabling it. A misconfigured key or hostname can prevent submissions.
 
 ## Development
 
@@ -24,4 +47,4 @@ Use Node 24 and run `npm ci`, then `npm test`. Run `npm run dev` for a local pre
 
 ## License
 
-Pitch In is available under the [MIT License](LICENSE).
+Pitch In is available under the [MIT License](LICENSE). QR generation uses [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase under MIT.

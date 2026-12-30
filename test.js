@@ -105,3 +105,75 @@ cookies.set(remote,old)
 assert.equal((await call(remote,legacy))[1].admin,false)
 assert.equal((await call(remote,drinks,edit))[0],403)
 console.log('Cross-device login, session revocation, account isolation and migration passed')
+
+// Production mail and Turnstile requests are replaced with a local test transport.
+DB.batch=async statements=>statements.map(s=>s.run())
+const env={DB,EMAIL_FROM:'mail@example.org',RESEND_API_KEY:'test'}
+const mailbox=[]
+const network=globalThis.fetch
+globalThis.fetch=async(url,opts)=>{
+ if(url==='https://challenges.cloudflare.com/turnstile/v0/siteverify')return Response.json({success:true,action:'join',hostname:'example.org'})
+ assert.equal(url,'https://api.resend.com/emails')
+ mailbox.push(JSON.parse(opts.body))
+ return Response.json({id:'accepted'})
+}
+async function post(device,path,body,bindings=env){
+ const response=await app.fetch(new Request('https://example.org/'+path,{method:'POST',headers:{'x-device':device,cookie:cookies.get(device)||''},body:JSON.stringify(body)}),bindings)
+ if(response.headers.has('set-cookie'))cookies.set(device,response.headers.get('set-cookie').split(';')[0])
+ return [response.status,await response.json()]
+}
+const codeFromEmail=()=>mailbox.at(-1).text.match(/\b[a-f0-9]{32}\b/)[0]
+const org=crypto.randomUUID(),visitor=crypto.randomUUID(),email='pitch@example.org',password='sample-password-123'
+const manage=body=>post(org,'account',body)
+const registration={action:'register',username:'group',email,password}
+assert.equal((await manage(registration))[0],400)
+assert.equal((await manage({action:'sendCode',email}))[0],200)
+const token=codeFromEmail()
+assert.equal((await manage({...registration,code:token}))[0],200)
+assert.equal((await manage({action:'email',email,password,code:token}))[0],400)
+assert.equal((await manage({action:'alerts',enabled:true}))[0],200)
+const draft={...blank,slots:[{label:'Buns',max:3}],openList:true}
+const event=(await call(org,'',draft))[1].id
+const path='api?id='+event
+const submit={action:'join',index:0,label:'Buns',name:'Anonymous'}
+assert.equal((await post(visitor,path,{...submit,website:'spam'}))[0],429)
+const gated={...env,TURNSTILE_SITE_KEY:'test',TURNSTILE_SECRET_KEY:'test'}
+assert.equal((await post(visitor,path,submit,gated))[0],429)
+assert.equal((await post(visitor,path,{...submit,challenge:'test'},gated))[0],200)
+assert.equal(mailbox.length,2)
+assert.equal(mailbox.at(-1).text.includes('Anonymous'),false)
+const viewEvent=async()=>(await call(org,event))[1]
+const snapshot=await viewEvent()
+assert.equal(snapshot.unread,1)
+assert.equal((await call(visitor,event))[1].unread,0)
+const changes={...draft,title:'Changed',action:'edit',slots:[{index:0,label:'Rolls',max:4}],rev:snapshot.rev}
+assert.equal((await call(visitor,event,changes))[0],403)
+assert.equal((await call(org,event,{...changes,slots:[]}))[0],400)
+assert.equal((await call(org,event,changes))[0],200)
+assert.equal((await viewEvent()).slots[0].people[0].name,'Anonymous')
+assert.equal((await call(org,event,changes))[0],409)
+assert.equal((await call(visitor,event,submit))[0],409)
+const read=(await call(org,event,{action:'read',rev:(await viewEvent()).rev}))[1]
+assert.equal(read.unread,0)
+const del={action:'delete',rev:read.rev}
+assert.equal((await call(visitor,event,del))[0],403)
+assert.equal((await call(org,event,del))[0],200)
+assert.equal((await call(org,event))[0],404)
+assert.equal((await manage({action:'forgot',email}))[0],200)
+const reset={action:'reset',username:email,code:codeFromEmail(),password:'my-different-pass'}
+assert.equal((await manage(reset))[0],200)
+assert.equal((await manage(reset))[0],400)
+assert.equal((await authenticate(org,'login',password,'group')),401)
+assert.equal(await authenticate(org,'login',reset.password,email),200)
+const backup=(await manage({action:'backup',password:reset.password}))[1].code
+const restore={...reset,code:backup,backup:true,password}
+assert.equal((await manage(restore))[0],200)
+assert.equal((await manage(restore))[0],400)
+assert.equal(await authenticate(org,'login',password,email),200)
+assert.equal((await manage({action:'password',password,next:reset.password}))[0],200)
+assert.equal((await call(org,'',draft))[0],401)
+assert.equal(await authenticate(org,'login',reset.password,'group'),200)
+assert.equal((await manage({action:'logoutAll',password:reset.password}))[0],200)
+assert.equal((await call(org,'',draft))[0],401)
+globalThis.fetch=network
+console.log('Verification, recovery, email alerts, spam protection and sheet lifecycle passed')

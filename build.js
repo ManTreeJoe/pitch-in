@@ -1,7 +1,12 @@
 import fs from 'node:fs'
 const read=file=>fs.readFileSync(file,'utf8')
 const page=read('index.html')
- .replace('/*ACCOUNT_UI*/',()=>read('account-ui.js'))
+ .replace('/*ACCOUNT_UI*/',()=>read('account-ui.js')+'\n'+read('features.js'))
  .replace('<!--WELCOME-->',()=>read('landing.html'))
+const assets={}
+for(const [file,type] of Object.entries({'icon-192.png':'image/png','icon-512.png':'image/png','sw.js':'application/javascript','manifest.webmanifest':'application/manifest+json','qr.js':'application/javascript'})){
+ const src=file==='qr.js'?'node_modules/qrcode-generator/dist/qrcode.js':file
+ assets['/'+file]=[type,fs.readFileSync(src).toString('base64')]
+}
 fs.mkdirSync('dist/server',{recursive:true})
-fs.writeFileSync('dist/server/index.js',`const page=${JSON.stringify(page)};\n${read('auth.js')}\n${read('server.js')}`)
+fs.writeFileSync('dist/server/index.js',`const page=${JSON.stringify(page)},assets=${JSON.stringify(assets)};\n${read('services.js')}\n${read('auth.js')}\n${read('server.js')}`)

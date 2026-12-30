@@ -1,32 +1,65 @@
-export default {async fetch(req,{DB}) {
+const ready=new WeakSet()
+export default {async fetch(req,env,ctx) {
+ const {DB}=env
  const url=new URL(req.url)
+ if(Object.hasOwn(assets,url.pathname)){
+  const [mime,data]=assets[url.pathname]
+  return new Response(Uint8Array.from(atob(data),c=>c.charCodeAt(0)),{headers:{'Content-Type':mime,'Cache-Control':'no-cache'}})
+ }
  if(!['/api','/account'].includes(url.pathname))return new Response(page,{headers:{'Content-Type':'text/html;charset=utf-8','Referrer-Policy':'no-referrer'}})
  const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
  const device=req.headers.get('x-device')
  if(!/^[a-f0-9-]{36}$/.test(device||''))return reply('Device key missing',400)
  const sql=(s,...p)=>DB.prepare(s).bind(...p)
+ if(!ready.has(DB)){
+ await accountTables(DB)
+ await DB.prepare('CREATE TABLE IF NOT EXISTS attempts(ip TEXT PRIMARY KEY,bucket INTEGER,hits INTEGER)').run()
  await DB.prepare('CREATE TABLE IF NOT EXISTS sheets(id TEXT PRIMARY KEY,owner TEXT,body TEXT,rev INTEGER DEFAULT 0)').run()
+ ready.add(DB)
+ }
+ if(Number(req.headers.get('Content-Length'))>32000)return reply('Request too large.',413)
  if(req.method!=='GET'&&req.method!=='POST')return reply('Invalid method',405)
  if(req.method==='POST'&&req.headers.has('Origin')&&req.headers.get('Origin')!==url.origin)return reply('Invalid origin',403)
  const b=req.method==='POST'?await req.json().catch(()=>null):{}
  if(!b||typeof b!=='object')return reply('Invalid input',400)
+ if(['register','login','join','offer','sendCode','forgot','password','backup','email','reset','logoutAll','create'].includes(b.action)&&!await protectedPost(env,req,b,sql,device))return reply('Please retry the spam check or wait 10 minutes before trying again.',429)
  const user=await currentUser(req,sql)
- if(url.pathname==='/account')return account(req,DB,sql,user,device,b,reply)
+ if(url.pathname==='/account')return account(req,env,sql,user,device,b,reply)
  const key=user?.id||device
  const show=r=>{
  let s=JSON.parse(r.body),admin=r.owner===key
- return {...s,id:r.id,admin,slots:s.slots.map(t=>({...t,people:t.people.map(p=>({name:admin||key===p.key?p.name:'Reserved',detail:p.detail||"",mine:key===p.key,id:p.id}))}))}
+ return {...s,id:r.id,admin,rev:r.rev,unread:admin?s.unread||0:0,slots:s.slots.map(t=>({...t,people:t.people.map(p=>({name:admin||key===p.key?p.name:'Reserved',detail:p.detail||"",mine:key===p.key,id:p.id}))}))}
  }
  let id=url.searchParams.get('id')
  if(req.method==='GET'&&!id)return reply((await sql('SELECT * FROM sheets WHERE owner=? OR EXISTS(SELECT 1 FROM json_tree(body) WHERE key=\'key\' AND value=?)',key,key).all()).results.map(show))
 
  let valid=(v,n)=>typeof v==='string'&&v.trim()&&v.length<=n
- if(!id&&b.action==='create'){
- if(!user)return reply('Log in to create a sheet.',401)
+ if((!id&&b.action==='create')||(id&&b.action==='edit')){
+ if(!user&&!id)return reply('Log in to create a sheet.',401)
  const {title,date,time,place,kind,notes,slots}=b
- if(!valid(title,60)||!valid(place,90)||!/^\d{4}-\d\d-\d\d$/.test(date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||![0,1,2].includes(kind)||typeof notes!='string'||notes.length>500||!Array.isArray(slots)||(!slots.length&&b.openList!==true)||slots.length>50||slots.some(t=>!valid(t.label,60)||!Number.isInteger(t.max)||t.max<1||t.max>100))return reply('Check the sheet details.',400)
- id=crypto.randomUUID()
- await sql('INSERT INTO sheets(id,owner,body) VALUES(?,?,?)',id,key,JSON.stringify({title,date,time,place,kind,notes,openList:b.openList===true,slots:slots.map(({label,max})=>({label,max,people:[]}))})).run()
+ if(!valid(title,60)||!valid(place,90)||!/^\d{4}-\d\d-\d\d$/.test(date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||![0,1,2].includes(kind)||typeof notes!='string'||notes.length>500||!Array.isArray(slots)||(!slots.length&&b.openList!==true)||slots.length>50||slots.some(t=>!t||!valid(t.label,60)||!Number.isInteger(t.max)||t.max<1||t.max>100))return reply('Check the sheet details.',400)
+ const draft={title,date,time,place,kind,notes,openList:b.openList===true,slots:slots.map(({label,max})=>({label,max,people:[]}))}
+ if(!id){
+  id=crypto.randomUUID()
+  await sql('INSERT INTO sheets(id,owner,body) VALUES(?,?,?)',id,key,JSON.stringify(draft)).run()
+  return reply({id})
+ }
+ const original=await sql('SELECT * FROM sheets WHERE id=? AND owner=?',id,key).first()
+ if(!original)return reply('Only the organizer can edit this sheet.',403)
+ const previous=JSON.parse(original.body)
+ const used=new Set()
+ for(const [i,input] of slots.entries()){
+  if(input.index==null)continue
+  const old=previous.slots[input.index]
+  if(!Number.isInteger(input.index)||!old||old.custom||used.has(input.index)||old.people.length>input.max)return reply('Keep enough spots for everyone already signed up.',400)
+  used.add(input.index)
+  draft.slots[i].people=old.people
+ }
+ if(previous.slots.some((t,i)=>!t.custom&&t.people.length&&!used.has(i)))return reply('Remove sign-ups before removing an occupied row.',400)
+ draft.slots.push(...previous.slots.filter(t=>t.custom))
+ draft.closed=!!previous.closed
+ draft.unread=previous.unread||0
+ if(original.rev!==b.rev||!(await sql('UPDATE sheets SET body=?,rev=rev+1 WHERE id=? AND rev=?',JSON.stringify(draft),id,b.rev).run()).meta.changes)return reply('Sheet changed. Refresh and try again.',409)
  return reply({id})
  }
  const r=await sql('SELECT * FROM sheets WHERE id=?',id||'').first()
@@ -34,9 +67,14 @@ export default {async fetch(req,{DB}) {
  if(req.method==='GET')return reply(show(r))
  const s=JSON.parse(r.body)
  if(r.owner!==key&&!['join','offer'].includes(b.action))return reply('Only the organizer can change or remove sign-ups.',403)
+ if(b.action==='delete'){
+  if(b.rev!==r.rev||!(await sql('DELETE FROM sheets WHERE id=? AND owner=? AND rev=?',id,key,b.rev).run()).meta.changes)return reply('Sheet changed. Refresh before deleting.',409)
+  return reply({deleted:true})
+ }
  const detail=b.detail??''
  if(typeof detail!=='string'||detail.length>120)return reply('Use up to 120 characters for item details.',400)
- if(b.action==='close'&&r.owner===key)s.closed=!s.closed
+ if(b.action==='read'&&b.rev===r.rev)s.unread=0
+ else if(b.action==='close'&&r.owner===key)s.closed=!s.closed
  else if(b.action==='enableList'&&r.owner===key)s.openList=true
  else if(b.action==='offer'){
  if(!s.openList||s.closed)return reply('This sheet is not accepting items.',409)
@@ -46,6 +84,7 @@ export default {async fetch(req,{DB}) {
  else{
  let t=s.slots[b.index]
  if(!Number.isInteger(b.index)||!t)return reply('Invalid spot',400)
+ if(b.action==='join'&&b.label!==undefined&&b.label!==t.label)return reply('This spot changed. Refresh the sheet.',409)
  if(b.action==='join'&&!t.custom&&valid(b.name,40)&&!s.closed&&t.people.length<t.max)t.people.push({name:b.name.trim(),detail:detail.trim(),id:crypto.randomUUID(),key})
  else if(b.action==='detail'){
  const person=t.people.find(p=>p.id===b.pid)
@@ -67,6 +106,13 @@ export default {async fetch(req,{DB}) {
  else return reply('This spot is unavailable. Refresh to see changes.',409)
  if(t.custom&&!t.people.length)s.slots.splice(b.index,1)
  }
+ const alert=['join','offer'].includes(b.action)&&r.owner!==key
+ if(alert)s.unread=(s.unread||0)+1
  if(!(await sql('UPDATE sheets SET body=?,rev=rev+1 WHERE id=? AND rev=?',JSON.stringify(s),id,r.rev).run()).meta.changes)return reply('Sheet changed. Refresh and try again.',409)
- return reply(show({...r,body:JSON.stringify(s)}))
+ if(alert&&mailEnabled(env)){
+  const sent=notifyOwner(env,sql,r.owner,id).catch(()=>console.warn('Could not send alert'))
+  if(ctx)ctx.waitUntil(sent)
+  else await sent
+ }
+ return reply(show({...r,rev:r.rev+1,body:JSON.stringify(s)}))
 }}
