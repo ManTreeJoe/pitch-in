@@ -18,6 +18,14 @@ For sheets created before accounts were available, sign in on the original brows
 
 Anyone with a sheet URL can view event information and item details. Avoid sensitive information in shared fields. Guests can see their own entries on the browser where they signed up. Only the organizer sees the full list of names.
 
+## Custom links and the practice tour
+
+On the homepage, select **Take a tour** or tap Pip to try a practice potluck. The tour runs locally without creating a sheet, claiming an address or saving a sign-up.
+
+On a real sheet, the organizer can select **Share sheet → Customize link** and enter a name such as `youth-potluck`. Use 3–48 letters, numbers or single hyphens. System paths, ID formats and previously claimed names are reserved. Choose the default random address if the event should be hard to guess. The app does not restrict attendance to invited guests.
+
+Changing or removing the custom name retires that address and its QR code. Only the same sheet can reuse the name. Random links continue to work. Deleted sheets leave their custom names reserved to prevent old invitations from reaching another event.
+
 ## Version 1.1
 
 - Open an organizer-owned sheet to edit event information and preset spots, duplicate the event without sign-ups, or permanently delete it. The server rejects stale edits and prevents removal of occupied rows.

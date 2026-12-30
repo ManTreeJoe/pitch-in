@@ -62,11 +62,11 @@ async function byName(sql,name){
 const normalize=value=>typeof value==='string'?value.trim().toLowerCase():''
 const emailOK=email=>email.length<=254&&/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(email)
 const passwordOK=v=>typeof v==='string'&&v.length>=12&&v.length<=128
-async function notifyOwner(env,sql,owner,id){
+async function notifyOwner(env,sql,owner,path){
  if(!mailEnabled(env))return
  const contact=await sql('SELECT email FROM contacts WHERE user=? AND alerts=1',owner).first()
  if(!contact||await exceeds(sql,'mail-alert',owner,10))return
  const origin=env.APP_ORIGIN||'https://pitchinlist.com'
- const ok=await deliver(env,contact.email,'New sign-up on Pitch In','Someone signed up for your event. View the sheet at '+origin+'/'+sheetCode(id)+'\n\nTo stop these messages, turn off email alerts in Account.')
+ const ok=await deliver(env,contact.email,'New sign-up on Pitch In','Someone signed up for your event. View the sheet at '+origin+'/'+path+'\n\nTo stop these messages, turn off email alerts in Account.')
  if(!ok)console.warn('Signup email unavailable')
 }

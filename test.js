@@ -185,3 +185,23 @@ assert.equal((await manage({action:'logoutAll',password:reset.password}))[0],200
 assert.equal((await call(org,'',draft))[0],401)
 globalThis.fetch=network
 console.log('Verification, recovery, email alerts, spam protection and sheet lifecycle passed')
+const alias=(slug,previous='')=>({action:'link',slug,previous})
+const first=(await call(owner,'',draft))[1].id
+const second=(await call(owner,'',draft))[1].id
+assert.equal((await call(visitor,first,alias('youth-potluck')))[0],403)
+for(const value of ['account','privacy','api','sample0','abc--d','../else','a'.repeat(16),first]){
+ assert.equal((await call(owner,first,alias(value)))[0],400)
+}
+const linked=(await call(owner,first,alias('Youth-Potluck')))[1]
+assert.equal(linked.slug,'youth-potluck')
+assert.equal((await call(owner,second,alias('youth-potluck')))[0],409)
+assert.equal((await call(visitor,'YOUTH-POTLUCK'))[1].id,first)
+assert.equal((await call(visitor,linked.code))[1].id,first)
+assert.equal((await call(visitor,'youth-potluck',submit))[0],200)
+assert.equal((await call(owner,first,alias('friday-potluck','youth-potluck')))[0],200)
+assert.equal((await call(visitor,'youth-potluck'))[0],404)
+assert.equal((await call(owner,second,alias('youth-potluck')))[0],409)
+assert.equal((await call(owner,first,alias('','friday-potluck')))[0],200)
+assert.equal((await call(owner,first,alias('youth-potluck')))[0],200)
+assert.equal((await call(visitor,'friday-potluck'))[0],404)
+console.log('Custom link permissions, conflicts, renaming, removal and original links passed')

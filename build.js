@@ -1,8 +1,10 @@
+import { Script } from 'node:vm'
 import fs from 'node:fs'
 const read=file=>fs.readFileSync(file,'utf8')
 const page=read('index.html')
- .replace('/*ACCOUNT_UI*/',()=>read('account-ui.js')+'\n'+read('features.js'))
+ .replace('/*ACCOUNT_UI*/',()=>read('account-ui.js')+'\n'+read('features.js')+'\n'+read('tour.js'))
  .replace('<!--WELCOME-->',()=>read('landing.html'))
+new Script(page.split('<script>')[1].split('</script>')[0])
 const assets={}
 for(const [file,type] of Object.entries({'icon-192.png':'image/png','icon-512.png':'image/png','sw.js':'application/javascript','manifest.webmanifest':'application/manifest+json','qr.js':'application/javascript'})){
  const src=file==='qr.js'?'node_modules/qrcode-generator/dist/qrcode.js':file

@@ -17,6 +17,15 @@ function decodeCode(code){
  }
  return bits.toString(16).padStart(20,'0')
 }
+// A retired name stays tied to its original sheet. Old invitations must
+// never send families to an unrelated event.
+function allowedSlug(value){
+ if(typeof value!=='string'||value.length<3||value.length>48)return false
+ if(!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(value))return false
+ if(/^(sample[0-9]+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.test(value))return false
+ if(value.length===16&&decodeCode(value))return false
+ return !['api','account','privacy','sheets','mine','login','logout','signup','register','admin','settings','support','help','terms','reset','tour','example','assets','contact','about'].includes(value)
+}
 const ready=new WeakSet()
 export default {async fetch(req,env,ctx) {
  const {DB}=env
@@ -35,6 +44,13 @@ export default {async fetch(req,env,ctx) {
  await DB.prepare('CREATE TABLE IF NOT EXISTS attempts(ip TEXT PRIMARY KEY,bucket INTEGER,hits INTEGER)').run()
  await DB.prepare('CREATE TABLE IF NOT EXISTS sheets(id TEXT PRIMARY KEY,owner TEXT,body TEXT,rev INTEGER DEFAULT 0)').run()
  await DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS sheet_link ON sheets('+linkKey+')').run()
+ await DB.prepare('CREATE TABLE IF NOT EXISTS sheet_names(name TEXT PRIMARY KEY, sheet TEXT NOT NULL)').run()
+ await DB.prepare(`CREATE TRIGGER IF NOT EXISTS reserve_sheet_name AFTER UPDATE OF body ON sheets
+ WHEN json_extract(NEW.body,'$.slug') IS NOT NULL AND json_extract(NEW.body,'$.slug') IS NOT json_extract(OLD.body,'$.slug')
+ BEGIN
+ INSERT OR IGNORE INTO sheet_names VALUES(json_extract(NEW.body,'$.slug'), NEW.id);
+ SELECT RAISE(ABORT,'name taken') WHERE EXISTS(SELECT 1 FROM sheet_names WHERE name=json_extract(NEW.body,'$.slug') AND sheet<>NEW.id);
+ END`).run()
  ready.add(DB)
  }
  if(Number(req.headers.get('Content-Length'))>32000)return reply('Request too large.',413)
@@ -51,7 +67,11 @@ export default {async fetch(req,env,ctx) {
  return {...s,id:r.id,code:sheetCode(r.id),admin,rev:r.rev,unread:admin?s.unread||0:0,slots:s.slots.map(t=>({...t,people:t.people.map(p=>({name:admin||key===p.key?p.name:'Reserved',detail:p.detail||"",mine:key===p.key,id:p.id}))}))}
  }
  let id=url.searchParams.get('id')
- if(id?.length===16){
+ if(id&&allowedSlug(id.toLowerCase())){
+  const match=await sql("SELECT id FROM sheet_names JOIN sheets ON sheet=id WHERE name=? AND json_extract(body,'$.slug')=name",id.toLowerCase()).first()
+  if(!match)return reply('Sheet unavailable.',404)
+  id=match.id
+ }else if(id?.length===16){
   const keyHex=decodeCode(id)
   const match=keyHex&&await sql('SELECT id FROM sheets WHERE '+linkKey+'=?',keyHex).first()
   if(!match)return reply('Sheet unavailable.',404)
@@ -83,6 +103,7 @@ export default {async fetch(req,env,ctx) {
  }
  if(previous.slots.some((t,i)=>!t.custom&&t.people.length&&!used.has(i)))return reply('Remove sign-ups before removing an occupied row.',400)
  draft.slots.push(...previous.slots.filter(t=>t.custom))
+ draft.slug=previous.slug
  draft.closed=!!previous.closed
  draft.unread=previous.unread||0
  if(original.rev!==b.rev||!(await sql('UPDATE sheets SET body=?,rev=rev+1 WHERE id=? AND rev=?',JSON.stringify(draft),id,b.rev).run()).meta.changes)return reply('Sheet changed. Refresh and try again.',409)
@@ -93,6 +114,22 @@ export default {async fetch(req,env,ctx) {
  if(req.method==='GET')return reply(show(r))
  const s=JSON.parse(r.body)
  if(r.owner!==key&&!['join','offer'].includes(b.action))return reply('Only the organizer can change or remove sign-ups.',403)
+ if(b.action==='link'){
+  if(typeof b.slug!=='string')return reply('Invalid link.',400)
+  const slug=b.slug.trim().toLowerCase()
+  if(slug&&!allowedSlug(slug))return reply('Choose a different name. Use 3–48 letters, numbers or single hyphens. Some names are reserved.',400)
+  if((s.slug||'')!==b.previous)return reply('The link changed. Refresh before editing.',409)
+  if(slug)s.slug=slug
+  else delete s.slug
+  try{
+   const result=await sql('UPDATE sheets SET body=?,rev=rev+1 WHERE id=? AND owner=? AND rev=?',JSON.stringify(s),id,key,r.rev).run()
+   if(!result.meta.changes)return reply('Sheet changed. Refresh and try again.',409)
+  }catch(error){
+   if(String(error).includes('name taken'))return reply('That link is taken. Try adding a date or group name.',409)
+   throw error
+  }
+  return reply(show({...r,rev:r.rev+1,body:JSON.stringify(s)}))
+ }
  if(b.action==='delete'){
   if(b.rev!==r.rev||!(await sql('DELETE FROM sheets WHERE id=? AND owner=? AND rev=?',id,key,b.rev).run()).meta.changes)return reply('Sheet changed. Refresh before deleting.',409)
   return reply({deleted:true})
@@ -136,7 +173,7 @@ export default {async fetch(req,env,ctx) {
  if(alert)s.unread=(s.unread||0)+1
  if(!(await sql('UPDATE sheets SET body=?,rev=rev+1 WHERE id=? AND rev=?',JSON.stringify(s),id,r.rev).run()).meta.changes)return reply('Sheet changed. Refresh and try again.',409)
  if(alert&&mailEnabled(env)){
-  const sent=notifyOwner(env,sql,r.owner,id).catch(()=>console.warn('Could not send alert'))
+  const sent=notifyOwner(env,sql,r.owner,s.slug||sheetCode(id)).catch(()=>console.warn('Could not send alert'))
   if(ctx)ctx.waitUntil(sent)
   else await sent
  }

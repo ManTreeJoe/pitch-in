@@ -14,6 +14,8 @@ dialog form{grid-template-columns:minmax(0,1fr)}dialog .row input[name=label]{fl
 #check:empty{display:none}#err{color:#942e24}
 .qr{text-align:center}.qr img{display:block;margin:auto;width:min(200px,100%)}.qr a{color:#17644e;font-size:14px}
 @media(display-mode:standalone){#install{display:none}}
+.slugBox{display:flex;align-items:center;padding-left:10px;flex-wrap:wrap;border:1px solid #bdcdc3;border-radius:12px;background:#f6f9f6;color:#50665a;font-weight:400}
+.slugBox input{flex:1;min-width:120px;padding-left:5px;color:#164c3c;font-weight:bold;border:0}
 </style>
 <header><nav><a class=brand href="/"><svg width="41" height="42" viewBox="0 0 44 44"><path fill="#217757" d="M14 8Q22 -7 30 8Q47 4 39 21Q50 35 32 35Q24 51 15 37Q-3 41 5 24Q-6 10 14 8"/></svg>Pitch In</a><div class=row></div></nav></header>
 <main></main><footer><a href="#privacy">Privacy policy</a><button class="bare link" id=install onclick="installApp()">Install Pitch In</button><small>v1.1</small></footer><script src="/qr.js"></script><dialog></dialog><div id=toast hidden class=toast role=status></div>
@@ -87,7 +89,7 @@ dlg.close()
 window.scrollTo(0,0)
 const fragment=location.hash.slice(1)
 if(fragment&&location.pathname!=='/')history.replaceState(null,'','/'+location.hash)
-const route=fragment||location.pathname.match(/^\/([a-z0-9]{16})\/?$/i)?.[1]||''
+const route=fragment||location.pathname.match(/^\/([a-z0-9-]{3,48})\/?$/i)?.[1]||''
 if(!route)main.innerHTML=`<!--WELCOME-->`
 else main.innerHTML='<p>Loading…</p>'
 navigation(!route)
@@ -101,7 +103,7 @@ if(!route)return
 if(!['sheets','mine'].includes(route)){
  const data=await api(route)
  if(request===viewId){
-  if(data.code)history.replaceState(null,'','/'+data.code)
+  if(data.code)history.replaceState(null,'','/'+(data.slug||data.code))
   sheet=data;details()
   if(data.admin&&data.unread)api(route,{action:'read',rev:data.rev}).then(updated=>{if(sheet===data)sheet=updated}).catch(()=>{})
  }
@@ -139,10 +141,29 @@ dlg.innerHTML=`<form><div class=between><h2>${esc(title)}</h2><button type=butto
 $('form').onsubmit=async e=>{e.preventDefault();let btn=e.submitter||e.target.querySelector('button.green');btn.disabled=true;try{await callback(new FormData(e.target))}catch(e){say(e.message)}finally{btn.disabled=false}}
 if(!dlg.open)dlg.showModal();dlg.scrollTop=0
 }
+function customizeLink(){
+ const target=sheet
+ if(!target.admin||sample(target))return
+ modal('Customize link',`<label>Sheet address
+ <span class=slugBox><span>${esc(location.host)}/</span><input name=slug value="${esc(target.slug||'')}" placeholder="youth-potluck" maxlength=48 autocapitalize=none spellcheck=false autofocus></span></label>
+ <small>Use 3–48 letters, numbers or hyphens. A custom link is easier to guess. Anyone with it can view event details and sign up, so leave out names and private information.</small>
+ ${target.slug?`<p>Changing or clearing this name retires its old link and QR code. Your original random link always works.</p><button type=button class=soft onclick="this.form.elements.slug.value='';this.form.requestSubmit(this.form.querySelector('button.green'))">Use original link</button>`:''}
+ <button type=button class="bare link" onclick="share()">Back to sharing</button>`,'Save link',async f=>{
+  const slug=f.get('slug').trim().toLowerCase()
+  if(!slug&&!target.slug)throw Error('Enter a link name.')
+  const updated=await api(target.id,{action:'link',slug,previous:target.slug||''})
+  if(sheet.id!==updated.id)return
+  sheet=updated
+  history.replaceState(null,'','/'+(updated.slug||updated.code))
+  details()
+  share()
+ })
+}
 function share(){
-const url=location.origin+'/'+sheet.code
+const url=location.origin+'/'+(sheet.slug||sheet.code)
 const image=qrImage(url)
 modal('Share sheet',`<p>Anyone with this link can view the event and sign up without an account. Only the organizer sees the full list of names.</p>
+${sheet.admin?`<button class=soft type=button onclick="customizeLink()">${sheet.slug?'Edit custom link':'Customize link'}</button>`:''}
 <div class=qr><img alt="Scan to open this sign-up sheet" src="${image}"><a download="pitch-in-qr.png" href="${image}">Download QR code</a></div><input aria-label="Sheet link" readonly onclick="this.select()" value="${esc(url)}">
 ${navigator.share?'<button type="button" id="sendLink">Share via Messages or other apps</button>':''}`,'Copy link',async()=>{
 try{await navigator.clipboard.writeText(url);dlg.close();say('Link copied')}
