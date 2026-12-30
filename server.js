@@ -1,20 +1,28 @@
 export default {async fetch(req,{DB}) {
  const url=new URL(req.url)
- if(url.pathname!='/api')return new Response(page,{headers:{'Content-Type':'text/html;charset=utf-8','Referrer-Policy':'no-referrer'}})
+ if(!['/api','/account'].includes(url.pathname))return new Response(page,{headers:{'Content-Type':'text/html;charset=utf-8','Referrer-Policy':'no-referrer'}})
  const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
- const key=req.headers.get('x-device')
- if(!/^[a-f0-9-]{36}$/.test(key||''))return reply('Device key missing',400)
+ const device=req.headers.get('x-device')
+ if(!/^[a-f0-9-]{36}$/.test(device||''))return reply('Device key missing',400)
  const sql=(s,...p)=>DB.prepare(s).bind(...p)
  await DB.prepare('CREATE TABLE IF NOT EXISTS sheets(id TEXT PRIMARY KEY,owner TEXT,body TEXT,rev INTEGER DEFAULT 0)').run()
+ if(req.method!=='GET'&&req.method!=='POST')return reply('Invalid method',405)
+ if(req.method==='POST'&&req.headers.has('Origin')&&req.headers.get('Origin')!==url.origin)return reply('Invalid origin',403)
+ const b=req.method==='POST'?await req.json().catch(()=>null):{}
+ if(!b||typeof b!=='object')return reply('Invalid input',400)
+ const user=await currentUser(req,sql)
+ if(url.pathname==='/account')return account(req,DB,sql,user,device,b,reply)
+ const key=user?.id||device
  const show=r=>{
  let s=JSON.parse(r.body),admin=r.owner===key
  return {...s,id:r.id,admin,slots:s.slots.map(t=>({...t,people:t.people.map(p=>({name:admin||key===p.key?p.name:'Reserved',detail:p.detail||"",mine:key===p.key,id:p.id}))}))}
  }
  let id=url.searchParams.get('id')
  if(req.method==='GET'&&!id)return reply((await sql('SELECT * FROM sheets WHERE owner=? OR EXISTS(SELECT 1 FROM json_tree(body) WHERE key=\'key\' AND value=?)',key,key).all()).results.map(show))
- let b=req.method==='POST'?await req.json():{}
+
  let valid=(v,n)=>typeof v==='string'&&v.trim()&&v.length<=n
  if(!id&&b.action==='create'){
+ if(!user)return reply('Log in to create a sheet.',401)
  const {title,date,time,place,kind,notes,slots}=b
  if(!valid(title,60)||!valid(place,90)||!/^\d{4}-\d\d-\d\d$/.test(date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)||![0,1,2].includes(kind)||typeof notes!='string'||notes.length>500||!Array.isArray(slots)||(!slots.length&&b.openList!==true)||slots.length>50||slots.some(t=>!valid(t.label,60)||!Number.isInteger(t.max)||t.max<1||t.max>100))return reply('Check the sheet details.',400)
  id=crypto.randomUUID()

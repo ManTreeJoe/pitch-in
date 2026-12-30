@@ -6,8 +6,17 @@ const db=new DatabaseSync(':memory:')
 const DB={prepare(q){let s=db.prepare(q);return {bind(...a){return {all:()=>({results:s.all(...a)}),first:()=>s.get(...a),run:()=>({meta:s.run(...a)})}},run:()=>s.run()}}}
 import assert from 'node:assert/strict'
 let owner=crypto.randomUUID(),a=crypto.randomUUID(),b=crypto.randomUUID()
+const cookies=new Map()
+async function authenticate(device,action,password='demo-only-password',username='organizer'){
+const res=await app.fetch(new Request('https://example.org/account',{method:'POST',headers:{'x-device':device,cookie:cookies.get(device)||''},body:JSON.stringify({action,username,password})}),{DB})
+if(res.headers.has('set-cookie'))cookies.set(device,res.headers.get('set-cookie').split(';')[0])
+return res.status
+}
+assert.equal(await authenticate(owner,'register'),200)
+assert.equal(await authenticate(b,'register'),409)
+assert.equal(await authenticate(a,'login','wrong-password'),401)
 async function call(key,id='',data){
-let r=await app.fetch(new Request('https://example.org/api?id='+id,{headers:{'x-device':key},method:data?'POST':'GET',body:JSON.stringify(data)}),{DB})
+let r=await app.fetch(new Request('https://example.org/api?id='+id,{headers:{'x-device':key,cookie:cookies.get(key)||''},method:data?'POST':'GET',body:JSON.stringify(data)}),{DB})
 return [r.status,await r.json()]
 }
 let [, {id}]=await call(owner,'',{action:'create',title:'Test',place:'Gym',kind:0,date:'2030-01-01',time:'15:00',notes:'',slots:[{label:'chips',max:1}]})
@@ -77,3 +86,22 @@ assert.equal(revised.people[0].name,'Pat')
 assert.equal(revised.people[0].detail,'12 servings')
 assert.equal((await call(guest,drinks))[1].slots[1].people[0].name,'Reserved')
 console.log('Organizer permissions passed')
+
+const remote=crypto.randomUUID(),other=crypto.randomUUID()
+assert.equal((await call(remote,'',{...blank,openList:true}))[0],401)
+assert.equal(await authenticate(remote,'login'),200)
+assert.equal((await call(remote,drinks))[1].admin,true)
+assert.equal((await call(remote,drinks,edit))[0],200)
+assert.equal(await authenticate(other,'register','demo-only-password','different'),200)
+assert.equal((await call(other,drinks,edit))[0],403)
+assert.equal((await call(other))[1].length,0)
+const legacy=crypto.randomUUID()
+db.prepare('INSERT INTO sheets(id,owner,body) SELECT ?,?,body FROM sheets WHERE id=?').run(legacy,remote,drinks)
+assert.equal(await authenticate(remote,'claim'),200)
+assert.equal((await call(owner,legacy))[1].admin,true)
+const old=cookies.get(remote)
+assert.equal(await authenticate(remote,'logout'),200)
+cookies.set(remote,old)
+assert.equal((await call(remote,legacy))[1].admin,false)
+assert.equal((await call(remote,drinks,edit))[0],403)
+console.log('Cross-device login, session revocation, account isolation and migration passed')

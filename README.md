@@ -10,7 +10,13 @@ A mobile-friendly sign-up sheet for potlucks, activities and volunteer shifts. O
 4. Visit the workers.dev URL, create a test sheet and open its shared link in a private window. Check that a guest can sign up and only the original browser can edit or remove the signup.
 5. In the Worker, select **Settings → Domains & Routes → Add → Custom Domain**. Enter the domain you own and confirm the DNS changes after reviewing them. Cloudflare manages the DNS record and certificate. Check HTTPS before sharing the address.
 
-Use the final domain for new events. Organizer access lives in the original browser's local storage and is scoped to that hostname. Clearing site data removes access. Anyone using that browser profile can manage its sheets. Anyone with a sheet URL can view event information and item details. Avoid sensitive information in shared fields.
+## Organizer accounts
+
+Create an organizer account with a username and a password of at least 12 characters. Save your password in a password manager. There is no password recovery service. Log in from another device on the same deployment to manage sheets. Sessions expire after 30 days. Log out on shared devices.
+
+For sheets created before accounts were available, sign in on the original browser and hostname. Select **My sheets → Link existing sheets to an account**. Only link sheets you own. Linking moves all sheets managed by that browser into the signed-in account. Separate deployments with different databases do not share accounts or sheets.
+
+Anyone with a sheet URL can view event information and item details. Avoid sensitive information in shared fields. Guests can see their own entries on the browser where they signed up. Only the organizer sees the full list of names.
 
 ## Development
 
