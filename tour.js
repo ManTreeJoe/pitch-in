@@ -1,12 +1,22 @@
 // Page forms share the same validation and spam checks in the editor and list.
 function bindPageForm(form,save){
+ const error=document.createElement('p')
+ error.className='formError'
+ error.setAttribute('role','alert')
+ error.hidden=true
+ form.querySelector('[type=submit]').before(error)
  form.onsubmit=async e=>{
   e.preventDefault()
   const button=form.querySelector('[type=submit]')
   if(button.disabled)return
+  error.hidden=true
   button.disabled=true
   try{await save(new FormData(form))}
-  catch(error){say(error.message)}
+  catch(e){
+   error.textContent=e.message
+   error.hidden=false
+   error.scrollIntoView({block:'nearest'})
+  }
   finally{button.disabled=false}
  }
 }
@@ -24,8 +34,13 @@ function editorForm(mode,title,fields,submit,save){
  bindPageForm($('#sheetForm'),save)
 }
 function signupForm(button,title,fields,submit,save){
- $('#signup')?.remove()
  const target=button.closest('.slot')||button.parentElement
+ const existing=$('#signup')
+ if(existing?.parentElement===target){
+  existing.scrollIntoView({block:'nearest'})
+  return
+ }
+ existing?.remove()
  target.insertAdjacentHTML('beforeend',`<form class="pref stack" id=signup>
   <div class=between><h3>${esc(title)}</h3><button type=button class=bare aria-label=Cancel>${icon('x')}</button></div>
   ${fields.replace(' autofocus','')}${checks}<button type=submit class=green>${submit}</button></form>`)
@@ -38,7 +53,9 @@ function signupForm(button,title,fields,submit,save){
  }
  if(sheet.id==='sampleTour'){
   form.elements.person.value='Chip'
-  coach(form,2,'Try a nickname and add a detail like “two bottles of lemonade.” Tap Sign up to see the count change.')
+  coach(form,2,form.elements.item
+   ? 'Try adding something new, like a bag of ice. Tap Add item to put it on the list.'
+   : 'Try a nickname and add a detail, like a flavor or quantity. Tap Sign up to see the count change.')
  }else{
   form.querySelector('input').focus({preventScroll:true})
   form.scrollIntoView({block:'nearest'})
@@ -80,7 +97,7 @@ function guideEditor(){
  addRow({label:'Dessert',max:3})
  coach($('.eventFields'),0,'Hi, I’m Chip! I filled in a practice potluck. Try changing the name or date. Nothing here goes live.', 'Set up spots',()=>{
   coach($('.openOption'),1,'Turn on Open list to let guests bring their own ideas. You can still ask for specific items.', 'Show me the items',()=>{
-   coach($('.slotHead'),2,'Two people can bring drinks. Try changing the number or adding another row, then create the practice sheet.')
+   coach($('.slotHead'),2,'Set how many people can claim each item. Try adding a row, then create your practice sheet.')
   })
  })
 }
@@ -93,10 +110,13 @@ function guideList(s){
  if(s.tourStage==='share'){
   coach($('.detail>.between'),1,'Here’s your list! Tap Share sheet to try a guest link. Keep the private admin link for yourself.')
  }else if(s.tourStage==='guest'){
-  coach(s.openList?$('.detail .box button').parentElement:$('.slot'),0,'Now you’re a guest. Pick an open spot'+(s.openList?' or add your own item':'')+'. No login needed.')
+  const prompt=s.slots.length?'Pick an open spot'+(s.openList?' or add your own item':''):'Tap Add my own item to start the list'
+  coach(s.openList?$('.detail .box button').parentElement:$('.slot'),0,'Now you’re a guest. '+prompt+'. No login needed.')
  }else{
   const row=document.querySelectorAll('.slot')[s.lastSpot]||$('.detail .box')
-  coach(row,3,'You’re in! You’re back in the organizer view. Try editing the details, removing an entry or closing sign-ups.', 'Make a real sheet',()=>createSheet())
+  const prompt=s.closed?'Sign-ups are closed. Reopen them whenever you’re ready.':
+   s.slots.some(slot=>slot.people.length)?'You’re back in the organizer view. Try editing an entry or closing sign-ups.':'The entry is gone. You can add another or start a real sheet.'
+  coach(row,3,prompt,'Make a real sheet',()=>createSheet())
  }
 }
 function practiceShare(){

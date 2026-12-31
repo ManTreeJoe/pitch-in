@@ -32,6 +32,21 @@ async function issueAdminLink(sheet,id){
  sheet.adminHash=await digest(id+':'+token)
  return '#admin/'+sheetCode(id)+'/'+token
 }
+// Use the potluck preview only on the homepage.
+const homepage=page.replace('<style>', `<meta property="og:type" content="website">
+<meta property="og:title" content="Pitch In · Simple sign-up sheets">
+<meta property="og:description" content="Plan a potluck or fill volunteer shifts with one link. No accounts required.">
+<meta property="og:url" content="https://pitchinlist.com/">
+<meta property="og:image" content="https://pitchinlist.com/pitch-in.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pitch In asks who’s bringing the ice. Chip, a smiling clipboard, stands above an open sign-up spot.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pitch In · Simple sign-up sheets">
+<meta name="twitter:description" content="Plan a potluck or fill volunteer shifts with one link. No accounts required.">
+<meta name="twitter:image:alt" content="Chip, a smiling clipboard, asks who’s bringing the ice. One sign-up link for the whole group.">
+<meta name="twitter:image" content="https://pitchinlist.com/pitch-in.png">
+<style>`)
 const ready=new WeakSet()
 export default {async fetch(req,env,ctx) {
  const {DB}=env
@@ -40,7 +55,7 @@ export default {async fetch(req,env,ctx) {
   const [mime,data]=assets[url.pathname]
   return new Response(Uint8Array.from(atob(data),c=>c.charCodeAt(0)),{headers:{'Content-Type':mime,'Cache-Control':'no-cache'}})
  }
- if(!['/api','/account'].includes(url.pathname))return new Response(page,{headers:{'Content-Type':'text/html;charset=utf-8','Referrer-Policy':'no-referrer',...(url.pathname==='/'?{}:{'X-Robots-Tag':'noindex, nofollow'})}})
+ if(!['/api','/account'].includes(url.pathname))return new Response(url.pathname==='/'?homepage:page,{headers:{'Content-Type':'text/html;charset=utf-8','Referrer-Policy':'no-referrer',...(url.pathname==='/'?{}:{'X-Robots-Tag':'noindex, nofollow'})}})
  const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
  const device=req.headers.get('x-device')
  if(!/^[a-f0-9-]{36}$/.test(device||''))return reply('Device key missing',400)

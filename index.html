@@ -14,7 +14,12 @@ footer a{color:inherit;font-size:14px}.pref{background:#f2f6f1;border-radius:14p
 .eventSchedule label{min-width:0}
 @media(max-width:440px){.eventSchedule{grid-template-columns:minmax(0,1fr)}}
 dialog form{grid-template-columns:minmax(0,1fr)}dialog .row input[name=label]{flex:1}dialog .row button{padding:10px}dialog .row{min-width:0}
-#check:empty{display:none}#err{color:#942e24}
+#check:empty{display:none}#err,.formError{color:#942e24}
+.formError{font-size:15px;line-height:1.4}
+.guide .bubble p{color:#193f35}
+#tryLink .slugBox{overflow-wrap:anywhere}
+@media(max-width:600px){footer{gap:12px;padding-inline:12px}}
+
 .qr{text-align:center}.qr img{display:block;margin:auto;width:min(200px,100%)}.qr a{color:#17644e;font-size:14px}
 @media(display-mode:standalone){#install{display:none}}
 .slugBox{display:flex;align-items:center;padding-left:10px;flex-wrap:wrap;border:1px solid #bdcdc3;border-radius:12px;background:#f6f9f6;color:#50665a;font-weight:400}
@@ -94,7 +99,7 @@ dialog form{grid-template-columns:minmax(0,1fr)}dialog .row input[name=label]{fl
 }
 </style>
 <header><nav><a class=brand href="/"><svg width="41" height="42" viewBox="0 0 44 44"><path fill="#217757" d="M14 8Q22 -7 30 8Q47 4 39 21Q50 35 32 35Q24 51 15 37Q-3 41 5 24Q-6 10 14 8"/></svg>Pitch In</a><div class=row></div></nav></header>
-<template id=chipArt><!--MASCOT--></template><main></main><footer><a href="#privacy">Privacy policy</a><button class="bare link" id=install onclick="installApp()">Install Pitch In</button><small>v1.1</small></footer><script src="/qr.js"></script><dialog></dialog><div id=toast hidden class=toast role=status></div>
+<template id=chipArt><!--MASCOT--></template><main></main><footer><a href="#privacy">Privacy policy</a><button class="bare link" id=install onclick="installApp()">Install Pitch In</button><a href="https://github.com/ManTreeJoe/pitch-in" target="_blank" rel="noopener noreferrer">GitHub</a></footer><script src="/qr.js"></script><dialog></dialog><div id=toast hidden class=toast role=status></div>
 <script>
 const $=q=>document.querySelector(q),main=$('main'),dlg=$('dialog')
 $('.brand svg').innerHTML+='<path d="M13 22l6 6 12-14" fill="none" stroke="white" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>'
@@ -284,11 +289,17 @@ try{await navigator.share({title:sheet.title,text:'Sign up for '+sheet.title,url
 catch(e){if(e.name!=='AbortError')say('Copy the link to share it instead.')}
 }
 }
-async function change(b){try{let data=await api(sheet.id,b);if(data.id!==sheet.id)return;sheet=data;dlg.close()
+async function change(b){
+ const view=viewId
+ try{let data=await api(sheet.id,b);if(view!==viewId||data.id!==sheet?.id)return;sheet=data;dlg.close()
 if(data.id==='sampleTour'&&['offer','join'].includes(b.action)){
  data.tourStage='done';data.admin=true;data.lastSpot=b.action==='offer'?data.slots.length-1:b.index
 }
-details();if(data.id==='sampleTour')return;if(b.action==='offer')say('Item added');if(b.action==='join')say('You’re signed up!')}catch(e){say(e.message)}}
+details();if(data.id==='sampleTour')return;if(b.action==='offer')say('Item added');if(b.action==='join')say('You’re signed up!')}catch(e){
+ if(view!==viewId)return
+ if(b.action==='join'||b.action==='offer')throw e
+ say(e.message)
+}}
 function detailField(value=''){
 const example=sheet.kind===0?'Two bottles of lemonade':'Type or quantity'
 return `<label>Item details (optional)<input name=detail maxlength=120 placeholder="${example}" value="${esc(value)}"></label><small>Recommended so others know what you’re bringing. Everyone with this sheet can see these details.</small>`
@@ -329,6 +340,7 @@ if(index!==null){
   row.querySelector('[name=label]').required=true
  }
 }
+return row.querySelector('[name=label]')
 }
 function createSheet(mode='new'){
  location.hash='editor/'+mode+(mode==='new'?'':'/'+sheet.id)
@@ -336,12 +348,14 @@ function createSheet(mode='new'){
 function sheetPage(mode){
 const editing=mode==='edit',copy=mode==='duplicate',original=sheet
 
-editorForm(mode,editing?'Edit sheet':copy?'Duplicate sheet':'New sign-up sheet',`<section class="box stack eventFields"><h2>Event details</h2><label>Event name<input name=title placeholder="Friday night dinner" required maxlength=60></label><label>Type<select name=kind>${kinds.map((k,i)=>'<option value='+i+'>'+k+'</option>').join('')}</select></label><div class=eventSchedule><label>Date<input type=date name=date min="${editing&&original.date<today?original.date:today}" required></label><label>Start time<input type=time name=time required></label></div><label>Location<input name=place required maxlength=90></label><label>Notes (optional)<textarea name=notes maxlength=500></textarea></label></section><section class="box stack spotFields"><h2>Sign-up spots</h2><label class=openOption><input type=checkbox name=openList><span>Open list<small>Let people add their own items. You can leave the preset spots blank.</small></span></label><div class=slotHead><b>Item or role</b><b>Spots</b></div><div class=stack id=slots></div><button type=button onclick="addRow()">+ Add preset spot</button><small>${mode==='tour'?'Practice only. Nothing will be published.':editing?'Existing sign-ups stay with their rows. Remove sign-ups first to delete an occupied row.':copy?'Your copy starts open with empty preset spots. Sign-ups and participant items stay on the original sheet.':accountInfo.username?'Saved to your account. You’ll also get a private admin link.':'No account needed. Save the private admin link after creating your sheet.'}</small></section>`,mode==='tour'?'Create practice sheet':editing?'Save changes':copy?'Create copy':'Create sheet',async f=>{
+editorForm(mode,editing?'Edit sheet':copy?'Duplicate sheet':'New sign-up sheet',`<section class="box stack eventFields"><h2>Event details</h2><label>Event name<input name=title placeholder="Friday night dinner" required maxlength=60></label><label>Type<select name=kind>${kinds.map((k,i)=>'<option value='+i+'>'+k+'</option>').join('')}</select></label><div class=eventSchedule><label>Date<input type=date name=date min="${editing&&original.date<today?original.date:today}" required></label><label>Start time<input type=time name=time required></label></div><label>Location<input name=place required maxlength=90></label><label>Notes (optional)<textarea name=notes maxlength=500></textarea></label></section><section class="box stack spotFields"><h2>Sign-up spots</h2><label class=openOption><input type=checkbox name=openList><span>Open list<small>Let people add their own items. You can leave the preset spots blank.</small></span></label><div class=slotHead><b>Item or role</b><b>Spots</b></div><div class=stack id=slots></div><button type=button onclick="addRow().focus()">+ Add preset spot</button><small>${mode==='tour'?'Practice only. Nothing will be published.':editing?'Existing sign-ups stay with their rows. Remove sign-ups first to delete an occupied row.':copy?'Your copy starts open with empty preset spots. Sign-ups and participant items stay on the original sheet.':accountInfo.username?'Saved to your account. You’ll also get a private admin link.':'No account needed. Save the private admin link after creating your sheet.'}</small></section>`,mode==='tour'?'Create practice sheet':editing?'Save changes':copy?'Create copy':'Create sheet',async f=>{
+if(!f.get('title').trim()||!f.get('place').trim())throw Error('Enter an event name and location.')
 const slots=[...$('#slots').children].map(row=>({
  label:row.querySelector('[name=label]').value.trim(),max:+row.querySelector('[name=max]').value,
  index:row.dataset.index===undefined?null:+row.dataset.index
 })).filter(t=>t.label)
 if(!slots.length&&!f.has('openList'))throw Error('Add a preset spot or select Open list.')
+if(slots.length>50)throw Error('Use up to 50 preset items or roles per sheet.')
 if(mode==='tour')return practiceList(f,slots)
 const data=await api(editing?original.id:'',{...Object.fromEntries(f),rev:editing?original.rev:undefined,action:editing?'edit':'create',accountRequired:!!accountInfo.username,openList:f.has('openList'),kind:+f.get('kind'),slots})
 tab=0;dlg.close()

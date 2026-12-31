@@ -5,6 +5,12 @@ import app from './dist/server/index.js'
 const db=new DatabaseSync(':memory:')
 const DB={prepare(q){let s=db.prepare(q);return {bind(...a){return {all:()=>({results:s.all(...a)}),first:()=>s.get(...a),run:()=>({meta:s.run(...a)})}},run:()=>s.run()}}}
 import assert from 'node:assert/strict'
+const preview=await app.fetch(new Request('https://pitchinlist.com/'),{DB})
+assert.match(await preview.text(),/name="twitter:card" content="summary_large_image"/)
+const graphic=await app.fetch(new Request('https://pitchinlist.com/pitch-in.png'),{DB})
+assert.equal(graphic.headers.get('content-type'),'image/png')
+const png=new DataView(await graphic.arrayBuffer())
+assert.deepEqual([png.getUint32(16),png.getUint32(20)],[1200,630])
 let owner=crypto.randomUUID(),a=crypto.randomUUID(),b=crypto.randomUUID()
 const cookies=new Map()
 async function authenticate(device,action,password='demo-only-password',username='organizer'){
@@ -26,8 +32,10 @@ const result=await Promise.all([a,b].map(key=>call(key,id,{...reserve,index:0}))
 assert.deepEqual(result.map(r=>r[0]).sort(),[200,409])
 let person=(await call(owner,id))[1].slots[0].people[0]
 assert.equal(person.name,'Jane')
-assert.equal((await call(b,id))[1].slots[0].people[0].name,'Reserved')
-assert.equal((await call(a))[1].length,1)
+const [winner,otherGuest]=result[0][0]===200?[a,b]:[b,a]
+assert.equal((await call(otherGuest,id))[1].slots[0].people[0].name,'Reserved')
+assert.equal((await call(winner,id))[1].slots[0].people[0].name,'Jane')
+assert.equal((await call(winner))[1].length,1)
 let leave={action:'leave',index:0,pid:person.id}
 for(const actor of [a,b])assert.equal((await call(actor,id,leave))[0],403)
 assert.equal((await call(owner,id))[1].slots[0].people.length,1)

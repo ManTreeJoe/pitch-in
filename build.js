@@ -9,7 +9,7 @@ const page=read('index.html')
  .replaceAll('<!--MASCOT-->',()=>mascot)
 new Script(page.split('<script>')[1].split('</script>')[0])
 const assets={}
-for(const [file,type] of Object.entries({'icon-192.png':'image/png','icon-512.png':'image/png','sw.js':'application/javascript','manifest.webmanifest':'application/manifest+json','qr.js':'application/javascript'})){
+for(const [file,type] of Object.entries({'pitch-in.png':'image/png','icon-192.png':'image/png','icon-512.png':'image/png','sw.js':'application/javascript','manifest.webmanifest':'application/manifest+json','qr.js':'application/javascript'})){
  const src=file==='qr.js'?'node_modules/qrcode-generator/dist/qrcode.js':file
  assets['/'+file]=[type,fs.readFileSync(src).toString('base64')]
 }

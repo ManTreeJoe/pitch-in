@@ -88,7 +88,7 @@ function deleteSheet(){
   await api(id,{action:'delete',rev})
   dlg.close();home()
  })
- $('form .green').classList.add('danger')
+ dlg.querySelector('form .green').classList.add('danger')
 }
 function privacy(){
  main.innerHTML=`<article class="detail box stack"><h1>Privacy policy</h1>
