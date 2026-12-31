@@ -27,16 +27,46 @@ body:has(.welcome) button:hover{filter:brightness(.94)}
 .tour #spots{width:88px}.tour h2{outline:none;font:700 32px Georgia,serif}.tour .pref{padding:18px}
 .tour .row .wide{flex:1}
 @media(max-width:480px){.guide p{font-size:15px;padding:12px}.guide{gap:10px}.guide .mascot{width:26%}.tour .row button{padding:12px 10px;font-size:14px}}
+@media (prefers-reduced-motion:no-preference){
+ .guide .mascot{overflow:visible}
+ .guide p{animation:bubbleIn .32s ease-out both;transform-origin:left center}
+ .guide .eyes{transform-origin:242px 139px;animation:blink .24s .85s}
+ [data-step="0"] .guide .wavingArm{transform-origin:154px 182px;animation:wave 1.45s ease-in-out}
+ [data-step="0"] .guide .glove{transform-origin:73px 225px;animation:waveHand 1.45s ease-in-out}
+ [data-step="0"] .guide .sparkles path:first-child{animation:makeRoom 1.45s ease-in-out}
+ @keyframes makeRoom{20%,80%{transform:translate(-32px,-62px)}}
+ [data-step="1"] .guide .wrist{transform-origin:394px 155px;animation:pointLink 1.2s ease-in-out}
+ [data-step="2"] .guide .ticks path{stroke-dasharray:42;animation:tick .32s .15s ease-out backwards}
+ [data-step="2"] .guide .ticks path+path{animation-delay:.52s}
+ [data-step="3"] .guide .character{transform-origin:250px 410px;animation:cheer .85s ease-in-out}
+ [data-step="3"] .guide .sparkles{transform-origin:240px 195px;animation:twinkle .85s ease-out}
+ @keyframes bubbleIn{from{opacity:0;transform:translateX(-6px) scale(.96)}}
+ @keyframes blink{50%{transform:scaleY(.08)}}
+ @keyframes wave{25%,65%{transform:rotate(47deg)}45%,80%{transform:rotate(36deg)}}
+ @keyframes waveHand{25%,65%{transform:rotate(82deg)}45%,80%{transform:rotate(52deg)}}
+ @keyframes pointLink{30%,70%{transform:rotate(-54deg)}50%{transform:rotate(-40deg)}}
+ @keyframes tick{from{stroke-dashoffset:42}}
+ @keyframes cheer{16%,76%{transform:scale(1.05,.93)}44%{transform:translateY(-56px) rotate(-3deg)}90%{transform:translateY(-10px)}}
+ @keyframes twinkle{15%{transform:scale(.75)}50%{transform:scale(1.22) rotate(6deg)}}
+}
 </style>
 <div class=welcome>
 <section class=hero>
 <div><h1>Sign-ups made<br><em>simple.<svg viewBox="0 0 250 16"><path d="M3 13 Q105 -9 247 10 Q248 14 240 14 Q120 7 5 16Z" fill="#f4bc39"/></svg></em></h1>
 <p>Plan a potluck, fill volunteer shifts, or get the team together. Create a sheet and text one link. No account needed for you or your guests.</p>
 <div class=actions><button class=green onclick="createSheet()">Create a sheet</button><button class=outline onclick="tour()">Take a tour</button></div></div>
-<button class=mascotButton aria-label="Take a tour with Pip" onclick="tour()"><svg class=mascot viewBox="0 0 500 446" fill="none" stroke="#153f34" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+<button class=mascotButton aria-label="Take a tour with Chip" onclick="tour()"><svg class=mascot viewBox="0 0 500 446" fill="none" stroke="#153f34" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
 <path d="M96 361C-18 261 95 67 228 40C380 8 510 178 438 316C381 430 181 438 96 361" fill="#ffeaac" stroke="none"/>
 <ellipse cx="252" cy="407" rx="175" ry="12" fill="#153f34" opacity=".14" stroke="none"/>
-<path d="M210 284Q198 357 122 313M274 284Q274 336 327 366M154 182Q100 165 73 225M341 203Q377 212 393 157" stroke-width="16"/>
+<g class="character">
+<path d="M210 284Q198 357 122 313M274 284Q274 336 327 366M341 203Q377 212 393 157" stroke-width="16"/>
+<g class="wavingArm"><path d="M154 182Q100 165 73 225" stroke-width="16"/>
+<g class="glove" fill="#fffdf6">
+<path d="M55 216Q42 214 27 210C12 207 10 224 26 229L38 233L19 239C5 245 14 261 28 256L44 250L34 265C25 279 43 287 53 273L67 257Q70 274 82 272C96 269 83 251 87 234Z"/>
+<path d="M55 207Q74 209 91 226C100 236 88 245 80 238Q67 226 50 224C39 223 40 206 55 207Z"/>
+<path d="M67 257Q63 247 71 240" stroke-width="3.5"/>
+</g>
+</g>
 <g transform="translate(105 320) rotate(60) scale(.93)">
 <path d="M-12 -19L-13 2H16L13 -19Z" fill="#fffdf6"/>
 <path d="M-13 -15Q0 -11 14 -15" stroke="#217757" stroke-width="3"/>
@@ -56,11 +86,6 @@ body:has(.welcome) button:hover{filter:brightness(.94)}
 <path d="M-11 17H1" stroke="#ffbc8b" stroke-width="5"/>
 </g>
 
-<g fill="#fffdf6">
-<path d="M55 216Q42 214 27 210C12 207 10 224 26 229L38 233L19 239C5 245 14 261 28 256L44 250L34 265C25 279 43 287 53 273L67 257Q70 274 82 272C96 269 83 251 87 234Z"/>
-<path d="M55 207Q74 209 91 226C100 236 88 245 80 238Q67 226 50 224C39 223 40 206 55 207Z"/>
-<path d="M67 257Q63 247 71 240" stroke-width="3.5"/>
-</g>
 <g transform="rotate(9 247 192)">
 <rect x="145" y="64" width="209" height="257" rx="21" fill="#165940"/>
 <rect x="138" y="58" width="209" height="257" rx="21" fill="#64b891"/>
@@ -68,13 +93,15 @@ body:has(.welcome) button:hover{filter:brightness(.94)}
 <path d="M293 291V252H328" fill="#c6e6ca"/>
 <path d="M192 86V68Q192 57 202 57H222C222 29 263 29 263 57H281Q292 57 292 68V86Z" fill="#ffa358"/>
 <circle cx="242" cy="56" r="4" fill="#153f34"/>
-<g fill="#153f34" stroke="none"><ellipse cx="211" cy="139" rx="8" ry="16"/><ellipse cx="274" cy="139" rx="8" ry="16"/></g>
+<g class="eyes" fill="#153f34" stroke="none"><ellipse cx="211" cy="139" rx="8" ry="16"/><ellipse cx="274" cy="139" rx="8" ry="16"/></g>
 <path d="M214 165Q243 202 272 165M208 169L218 161M268 161L278 169"/>
 <path d="M184 161H197M290 161H303" stroke="#fa946a" stroke-width="10"/>
-<path d="M182 216l8 8 16-21M182 253l8 8 16-21" stroke="#168254" stroke-width="7"/>
+<g class="ticks" stroke="#168254" stroke-width="7">
+<path d="M182 216l8 8 16-21"/><path d="M182 253l8 8 16-21"/>
+</g>
 <path d="M223 216H297M223 251H266" stroke-width="6"/>
 </g>
-<g transform="rotate(19 418 155)">
+<g class="wrist"><g transform="rotate(19 418 155)">
 <path d="M387 164C375 140 383 118 404 117L435 119C457 119 458 166 438 173L405 176Q392 175 387 164Z" fill="#fffdf6"/>
 <path d="M405 50Q418 35 432 50V203L418 235L405 203Z" fill="#ffc351"/>
 <path d="M405 70V50Q418 35 432 50V70Z" fill="#fa825f"/>
@@ -89,7 +116,8 @@ body:has(.welcome) button:hover{filter:brightness(.94)}
 </g>
 <path d="M385 149Q390 162 406 168C415 171 410 183 402 181Q381 174 373 155C370 146 382 141 385 149Z" fill="#fffdf6"/>
 </g>
-<path fill="#ffc44a" d="M95 75Q98 104 123 106Q98 109 95 137Q91 109 68 106Q91 104 95 75ZM388 263Q391 287 412 289Q392 291 388 316Q385 291 365 289Q385 287 388 263Z"/>
+</g></g>
+<g class="sparkles" fill="#ffc44a"><path d="M95 75Q98 104 123 106Q98 109 95 137Q91 109 68 106Q91 104 95 75Z"/><path d="M388 263Q391 287 412 289Q392 291 388 316Q385 291 365 289Q385 287 388 263Z"/></g>
 <path d="M143 63L125 43M156 52L150 27M452 210L476 203M450 222L468 230M66 298l-24-6M60 309L44 310"/>
 <path d="M332 38q5-28 20-12t-10 20q-19 3 3 15t31-17" stroke="#e67351"/>
 </svg></button>

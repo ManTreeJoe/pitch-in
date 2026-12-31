@@ -28,7 +28,7 @@ Anyone with a sheet URL can view event information and item details. Avoid sensi
 
 ## Custom links and the practice tour
 
-On the homepage, select **Take a tour** or tap Pip to try a practice potluck. The tour runs locally without creating a sheet, claiming an address or saving a sign-up.
+On the homepage, select **Take a tour** or tap Chip to try a practice potluck. The tour runs locally without creating a sheet, claiming an address or saving a sign-up.
 
 On a real sheet, the organizer can select **Share sheet → Customize link** and enter a name such as `youth-potluck`. Use 3–48 letters, numbers or single hyphens. System paths, ID formats and previously claimed names are reserved. Choose the default random address if the event should be hard to guess. The app does not restrict attendance to invited guests.
 

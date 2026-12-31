@@ -1,7 +1,7 @@
 // This walkthrough is entirely local. No real sheet or signup is created.
 function tour(step=0,demo={spots:2,slug:'youth-potluck',item:'Lemonade'}){
  const stages=[
-  ['Create a sheet','Hi, I’m Pip! Let’s plan a practice potluck. How many people should bring drinks?',`
+  ['Create a sheet','Hi, I’m Chip! Let’s plan a practice potluck. How many people should bring drinks?',`
     <h3>Youth Night Potluck</h3>
     <div class=between><label for=spots>Drinks · spots</label><select name=spots id=spots>${[1,2,3,4].map(n=>`<option ${demo.spots===n?'selected':''}>${n}</option>`).join('')}</select></div>`],
   ['Share your link','Open Share sheet, then Customize link. Try a name here. On a real sheet, you can text the link or show a QR code.',`
@@ -13,11 +13,11 @@ function tour(step=0,demo={spots:2,slug:'youth-potluck',item:'Lemonade'}){
   ['See who’s in','Nice work! Only the organizer can see the full list of names, edit entries, or remove them. Your practice run is complete.',`
     <div class=between><h3>Drinks</h3><b>1 of ${demo.spots} filled</b></div>
     <div class=bar style="margin:0"><div style="width:${100/demo.spots}%"></div></div>
-    <div class=between><b>Pip (guest)</b><span>${esc(demo.item)}</span></div>`]
+    <div class=between><b>Chip (guest)</b><span>${esc(demo.item)}</span></div>`]
  ]
  const [title,words,example]=stages[step]
  const mascot=$('.mascotButton svg').outerHTML
- dlg.innerHTML=`<form class=tour>
+ dlg.innerHTML=`<form class=tour data-step="${step}">
   <div class=between><span class=tag style="margin:0">Practice tour · ${step+1} of 4</span><button type=button class="bare link" onclick="dlg.close()">${step===3?'Finish':'Skip tour'}</button></div>
   <h2 tabindex=-1 id=tourTitle>${title}</h2>
   <div class=guide>${mascot}<p>${words}</p></div>

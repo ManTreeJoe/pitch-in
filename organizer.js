@@ -28,7 +28,7 @@ function presentLink(fragment,created){
  const url=location.origin+'/'+fragment
  modal(created?'Your sheet is ready!':'New private admin link',`
  <section class="pref stack">
- <div class="row saveReminder"><!--PIP--><h3>Save your private link</h3></div>
+ <div class="row saveReminder"><!--MASCOT--><h3>Save your private link</h3></div>
  <p>Anyone with this link can see names, edit sign-ups and delete this sheet. Keep it out of the group chat.</p>
  <input aria-label="Private admin link" readonly autocomplete=off onclick="this.select()" value="${esc(url)}">
  <button type=button class=green id=copyAdmin>Copy private admin link</button>

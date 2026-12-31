@@ -2,11 +2,11 @@ import { Script } from 'node:vm'
 import fs from 'node:fs'
 const read=file=>fs.readFileSync(file,'utf8')
 const landing=read('landing.html')
-const pip=landing.match(/<svg class=mascot[\s\S]*?<\/svg>/)[0]
+const mascot=landing.match(/<svg class=mascot[\s\S]*?<\/svg>/)[0]
 const page=read('index.html')
  .replace('/*ACCOUNT_UI*/',()=>read('account-ui.js')+'\n'+read('features.js')+'\n'+read('tour.js')+'\n'+read('organizer.js'))
  .replace('<!--WELCOME-->',()=>landing)
- .replace('<!--PIP-->',()=>pip)
+ .replace('<!--MASCOT-->',()=>mascot)
 new Script(page.split('<script>')[1].split('</script>')[0])
 const assets={}
 for(const [file,type] of Object.entries({'icon-192.png':'image/png','icon-512.png':'image/png','sw.js':'application/javascript','manifest.webmanifest':'application/manifest+json','qr.js':'application/javascript'})){
