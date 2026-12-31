@@ -19,6 +19,7 @@ function tour(step=0,demo={spots:2,slug:'youth-potluck',item:'Lemonade'}){
  const mascot=$('.mascotButton svg').outerHTML
  dlg.innerHTML=`<form class=tour data-step="${step}">
   <div class=between><span class=tag style="margin:0">Practice tour · ${step+1} of 4</span><button type=button class="bare link" onclick="dlg.close()">${step===3?'Finish':'Skip tour'}</button></div>
+  <div class=tourProgress aria-hidden=true>${stages.map((_,i)=>i<=step?'<span class=filled></span>':'<span></span>').join('')}</div>
   <h2 tabindex=-1 id=tourTitle>${title}</h2>
   <div class=guide>${mascot}<p>${words}</p></div>
   <section class="pref stack">${example}</section>
