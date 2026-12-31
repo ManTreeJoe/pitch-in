@@ -1,7 +1,8 @@
 let widget,turnstileReady
 async function protect(body){
  if(!body||!['register','login','sendCode','forgot','join','offer','create'].includes(body.action))return
- body.website=dlg.querySelector('[name=website]')?.value||''
+ const host=dlg.open?dlg:main
+ body.website=host.querySelector('[name=website]')?.value||''
  if(!accountInfo.siteKey)return
  if(!turnstileReady)turnstileReady=new Promise((ok,fail)=>{
   const script=document.createElement('script')
@@ -11,7 +12,7 @@ async function protect(body){
   document.head.append(script)
  })
  await turnstileReady
- const target=dlg.querySelector('#check')
+ const target=host.querySelector('#check')
  if(widget!==undefined)turnstile.remove(widget)
  body.challenge=await new Promise((ok,fail)=>{
   const stop=()=>fail(Error('Please retry the spam check.'))

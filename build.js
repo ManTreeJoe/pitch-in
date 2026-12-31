@@ -6,7 +6,7 @@ const mascot=landing.match(/<svg class=mascot[\s\S]*?<\/svg>/)[0]
 const page=read('index.html')
  .replace('/*ACCOUNT_UI*/',()=>read('account-ui.js')+'\n'+read('features.js')+'\n'+read('tour.js')+'\n'+read('organizer.js'))
  .replace('<!--WELCOME-->',()=>landing)
- .replace('<!--MASCOT-->',()=>mascot)
+ .replaceAll('<!--MASCOT-->',()=>mascot)
 new Script(page.split('<script>')[1].split('</script>')[0])
 const assets={}
 for(const [file,type] of Object.entries({'icon-192.png':'image/png','icon-512.png':'image/png','sw.js':'application/javascript','manifest.webmanifest':'application/manifest+json','qr.js':'application/javascript'})){

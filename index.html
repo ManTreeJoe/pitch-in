@@ -10,8 +10,6 @@ footer a{color:inherit;font-size:14px}.pref{background:#f2f6f1;border-radius:14p
 .actionsheet{display:flex;flex-wrap:wrap;gap:8px}.actionsheet button{flex:1;padding:11px;font-size:14px}
 .notice{background:#ffedb6;padding:8px 12px;border-radius:8px;font-size:14px;width:fit-content;margin-bottom:12px}
 .trap{position:absolute;left:-5000px;width:1px}
-dialog:has(.eventSchedule){overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom}
-html:has(dialog[open] .eventSchedule){overflow:hidden}
 .eventSchedule{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .eventSchedule label{min-width:0}
 @media(max-width:440px){.eventSchedule{grid-template-columns:minmax(0,1fr)}}
@@ -22,9 +20,81 @@ dialog form{grid-template-columns:minmax(0,1fr)}dialog .row input[name=label]{fl
 .slugBox{display:flex;align-items:center;padding-left:10px;flex-wrap:wrap;border:1px solid #bdcdc3;border-radius:12px;background:#f6f9f6;color:#50665a;font-weight:400}
 .slugBox input{flex:1;min-width:120px;padding-left:5px;color:#164c3c;font-weight:bold;border:0}
 .saveReminder svg{width:58px;flex:none}.saveReminder h3{letter-spacing:-.5px}
+@media (prefers-reduced-motion:no-preference){
+ .guide .mascot{overflow:visible}
+ .guide p{animation:bubbleIn .32s ease-out both;transform-origin:left center}
+ .guide .eyes{transform-origin:242px 139px;animation:blink .24s .85s}
+ [data-step="0"] .guide .wavingArm{transform-origin:154px 182px;animation:wave 1.45s ease-in-out}
+ [data-step="0"] .guide .glove{transform-origin:73px 225px;animation:waveHand 1.45s ease-in-out}
+ [data-step="0"] .guide .sparkles path:first-child{animation:makeRoom 1.45s ease-in-out}
+ @keyframes makeRoom{20%,80%{transform:translate(-32px,-62px)}}
+ [data-step="1"] .guide .wrist{transform-origin:394px 155px;animation:pointLink 1.2s ease-in-out}
+ [data-step="2"] .guide .ticks path{stroke-dasharray:42;animation:tick .32s .15s ease-out backwards}
+ [data-step="2"] .guide .ticks path+path{animation-delay:.52s}
+ [data-step="3"] .guide .character{transform-origin:250px 410px;animation:cheer .85s ease-in-out}
+ [data-step="3"] .guide .sparkles{transform-origin:240px 195px;animation:twinkle .85s ease-out}
+ @keyframes bubbleIn{from{opacity:0;transform:translateX(-6px) scale(.96)}}
+ @keyframes blink{50%{transform:scaleY(.08)}}
+ @keyframes wave{25%,65%{transform:rotate(47deg)}45%,80%{transform:rotate(36deg)}}
+ @keyframes waveHand{25%,65%{transform:rotate(82deg)}45%,80%{transform:rotate(52deg)}}
+ @keyframes pointLink{30%,70%{transform:rotate(-54deg)}50%{transform:rotate(-40deg)}}
+ @keyframes tick{from{stroke-dashoffset:42}}
+ @keyframes cheer{16%,76%{transform:scale(1.05,.93)}44%{transform:translateY(-56px) rotate(-3deg)}90%{transform:translateY(-10px)}}
+ @keyframes twinkle{15%{transform:scale(.75)}50%{transform:scale(1.22) rotate(6deg)}}
+}
+.editor{max-width:1000px;margin:auto}
+.editor>.between{margin-bottom:26px}
+.editor h1,.editor h2{font-family:Georgia,serif;color:#153f34}
+.editor a,nav a[href="/"]:not(.brand){color:#17644e;font-weight:bold}
+#sheetForm{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+#sheetForm>.coach{grid-column:1/-1}
+#sheetForm .box,#signup,#tryLink{grid-template-columns:minmax(0,1fr);min-width:0}
+#sheetForm .box{gap:18px}
+#sheetForm label{min-width:0}
+#sheetForm textarea{resize:vertical;min-height:90px}
+#slots{grid-template-columns:minmax(0,1fr);gap:10px}
+#slots .row,.slotHead{display:grid;grid-template-columns:minmax(0,1fr) 78px 40px;gap:8px}
+.slotHead{font-size:14px;margin-bottom:-10px}
+#slots button{padding:10px}
+#slots input{padding-inline:10px}
+.saveSheet{display:grid;gap:12px}
+.saveSheet button,#signup .green{padding:16px;font-size:17px}
+#signup{margin-top:16px}
+.slot>.between>div{min-width:0}
+.guide{display:flex;align-items:center;gap:20px;justify-content:center}
+.guide .mascot{width:min(32%,220px);flex:none;position:relative;z-index:1}
+.coach{outline:none;min-width:0}
+.coach[data-step="1"] .guide{flex-direction:row-reverse}
+.guide .bubble{background:#fff0bb;border-radius:20px;padding:18px;line-height:1.45;max-width:450px;font-size:18px;color:#143f35;position:relative}
+.bubble:before{content:"";position:absolute;left:-18px;top:45%;border:10px solid transparent;border-right-color:#fff0bb}
+[data-step="1"] .bubble:before{left:auto;right:-18px;transform:rotate(180deg)}
+.bubble button{margin-top:12px}
+@media(max-width:600px){.bubble button{margin-inline:auto}}
+.guided{outline:3px solid #e9b02f;outline-offset:5px;border-radius:12px}
+.slotHead.guided{outline:none}
+.slotHead.guided+#slots{outline:3px solid #e9b02f;outline-offset:5px;border-radius:12px}
+@media(prefers-reduced-motion:no-preference){
+ .guide .mascot{animation:chipDance .68s ease-in-out 3;transform-origin:50% 90%}
+ @keyframes chipDance{25%{transform:translateY(-7px) rotate(-6deg)}75%{transform:translateY(-5px) rotate(6deg)}}
+}
+@media(max-width:850px){
+ #sheetForm{grid-template-columns:minmax(0,1fr)}
+ .editor{max-width:640px}
+}
+@media(max-width:600px){
+ .guide{gap:12px;flex-direction:column}
+ .coach[data-step="1"] .guide{flex-direction:column}
+ .guide .mascot{width:min(56%,21dvh)}
+ .guide .bubble{padding:14px;text-align:center;font-size:16px}
+ .bubble:before,[data-step="1"] .bubble:before{left:calc(50% - 10px);right:auto;top:-18px;transform:rotate(90deg)}
+ .editor h1{font-size:32px}
+ .editor>.between{gap:15px}
+ #slots .row,.slotHead{gap:5px;grid-template-columns:minmax(0,1fr) 66px 36px}
+ .detail .slot #signup{padding:12px}
+}
 </style>
 <header><nav><a class=brand href="/"><svg width="41" height="42" viewBox="0 0 44 44"><path fill="#217757" d="M14 8Q22 -7 30 8Q47 4 39 21Q50 35 32 35Q24 51 15 37Q-3 41 5 24Q-6 10 14 8"/></svg>Pitch In</a><div class=row></div></nav></header>
-<main></main><footer><a href="#privacy">Privacy policy</a><button class="bare link" id=install onclick="installApp()">Install Pitch In</button><small>v1.1</small></footer><script src="/qr.js"></script><dialog></dialog><div id=toast hidden class=toast role=status></div>
+<template id=chipArt><!--MASCOT--></template><main></main><footer><a href="#privacy">Privacy policy</a><button class="bare link" id=install onclick="installApp()">Install Pitch In</button><small>v1.1</small></footer><script src="/qr.js"></script><dialog></dialog><div id=toast hidden class=toast role=status></div>
 <script>
 const $=q=>document.querySelector(q),main=$('main'),dlg=$('dialog')
 $('.brand svg').innerHTML+='<path d="M13 22l6 6 12-14" fill="none" stroke="white" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>'
@@ -49,7 +119,7 @@ const key=localStorage.device ||= crypto.randomUUID()
 const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 const today=iso(new Date())
 let timer,tab=0,list=[],sheet
-function say(msg){let el=dlg.open?$('#err'):$('#toast');el.textContent=msg;el.hidden=false;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,4000)}
+function say(msg){let el=dlg.open?dlg.querySelector('#err'):$('#toast');el.textContent=msg;el.hidden=false;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,4000)}
 function examples(){
 if(localStorage.practice)return JSON.parse(localStorage.practice)
 let data=['Youth Night Potluck','Campfire Night','Basketball Meetup'].map((title,i)=>{
@@ -58,8 +128,9 @@ return {title,id:'sample'+i,kind:i,admin:true,date:iso(d),time:['18:00','19:00',
 })
 localStorage.practice=JSON.stringify(data);return data}
 async function api(id='',b){
-if(/^sample[0-2]$/.test(id)){
-let all=examples(),s=all.find(s=>s.id===id)
+if(id==='sampleTour' || /^sample[0-2]$/.test(id)){
+const practice=id==='sampleTour'
+let all=practice?(sheet?[sheet]:[]):examples(),s=all.find(s=>s.id===id)
 if(!s)throw Error('Unknown sheet')
 if(b){let t=s.slots[b.index];if(b.action==='join'&&t.people.length<t.max)t.people.push({name:b.name,detail:b.detail,mine:true,id:crypto.randomUUID()})
 if(b.action==='detail'){Object.assign(t.people.find(p=>p.id===b.pid),{detail:b.detail,name:b.name});if(t.custom)t.label=b.label}
@@ -67,7 +138,7 @@ if(b.action==='enableList')s.openList=true
 if(b.action==='offer')s.slots.push({custom:true,label:b.label,max:1,people:[{name:b.name,detail:b.detail,mine:true,id:crypto.randomUUID()}]})
 if(b.action==='leave'){if(t.custom)s.slots.splice(b.index,1);else t.people=t.people.filter(p=>p.id!==b.pid)}
 if(b.action==='close')s.closed=!s.closed
-localStorage.practice=JSON.stringify(all)}
+if(!practice)localStorage.practice=JSON.stringify(all)}
 return s}
 await protect(b)
 const headers={'x-device':key}
@@ -108,6 +179,7 @@ const entering=openPrivateLink()
 const fragment=location.hash.slice(1)
 if(fragment&&location.pathname!=='/')history.replaceState(null,'','/'+location.hash)
 const route=fragment||location.pathname.match(/^\/([a-z0-9-]{3,48})\/?$/i)?.[1]||''
+$('#toast').hidden=true
 if(!route)main.innerHTML=`<!--WELCOME-->`
 else main.innerHTML='<p>Loading…</p>'
 navigation(!route)
@@ -116,6 +188,16 @@ const info=await accountRequest()
 if(request!==viewId)return
 accountInfo=info
 navigation(!route)
+if(route==='tour'||route.startsWith('editor/')){
+ const [,mode,id]=route.split('/')
+ if(mode==='edit'||mode==='duplicate'){
+  const original=await api(id)
+  if(request!==viewId)return
+  if(!original.admin||sample(original))throw Error('Organizer access required.')
+  sheet=original
+ }
+ return sheetPage(route==='tour'?'tour':mode)
+}
 if(route==='privacy')return privacy()
 if(!route)return
 if(!['sheets','mine'].includes(route)){
@@ -147,11 +229,12 @@ cards()
 }
 function details(){
 let s=sheet
-main.innerHTML=`<div class="detail stack"><div class="between wrap"><button onclick="home()">All sheets</button>${sample(s)?'<b>Practice sheet</b>':'<button class=green onclick="share()">Share sheet</button>'}</div>
+const practice=s.id==='sampleTour'
+main.innerHTML=`<div class="detail stack"><div class="between wrap">${practice?'<b>Practice sheet</b>': '<button onclick="home()">All sheets</button>'}${practice?(s.tourStage==='share'?'<button class=green id=tryShare onclick="practiceShare()">Share sheet</button>':'') : sample(s)?'<b>Practice sheet</b>':'<button class=green onclick="share()">Share sheet</button>'}</div>
  ${s.admin&&!sample(s)?`<div class=actionsheet><button onclick="createSheet('edit')">Edit sheet</button><button onclick="createSheet('duplicate')">Duplicate</button><button style="color:#9e392c" onclick="deleteSheet()">Delete</button></div>`:''}
 <div class="box stack"><div>${s.unread?`<div class=notice>${s.unread} new sign-up${s.unread===1?'':'s'}</div>`:''}<span class=tag>${kinds[s.kind]}</span><h1>${esc(s.title)}</h1><div class=meta>${icon('clock')}${date(s).toLocaleDateString('en-US',{dateStyle:'full'})} · ${time(s)}</div><div class=meta>${icon('pin')}${esc(s.place)}</div></div><p style="white-space:pre-wrap">${esc(s.notes||'')}</p><div>${stats(s)}</div>
-${s.openList&&!s.closed&&s.date>=today?`<div class=stack><button class=green onclick="offer()">${icon('plus')}Add my own item</button>${s.slots.length?'':'<p>Be the first to add something.</p>'}</div>`:''}
-${s.slots.map((t,i)=>`<div class=slot><div class=between><div><h3>${esc(t.label)}</h3><small>${t.custom?'Added by a participant':t.people.length+' of '+t.max+' filled'}</small></div>${t.custom?'':s.closed||s.date<today?'Closed':t.people.length>=t.max?'Full':`<button class=green onclick="join(${i})">Sign up</button>`}</div>
+${s.openList&&!s.closed&&s.date>=today?`<div class=stack><button class=green onclick="offer(this)">${icon('plus')}Add my own item</button>${s.slots.length?'':'<p>Be the first to add something.</p>'}</div>`:''}
+${s.slots.map((t,i)=>`<div class=slot><div class=between><div><h3>${esc(t.label)}</h3><small>${t.custom?'Added by a participant':t.people.length+' of '+t.max+' filled'}</small></div>${t.custom?'':s.closed||s.date<today?'Closed':t.people.length>=t.max?'Full':`<button class=green onclick="join(${i},this)">Sign up</button>`}</div>
 ${t.people.map(p=>`<div>
 ${s.admin||p.mine?`<div class="between meta wrap"><b>${esc(p.name)}${p.mine?' (you)':''}</b><div>
 ${s.admin?`<button class="bare link" onclick="editDetail(${i},'${p.id}')">Edit</button>
@@ -160,11 +243,12 @@ ${p.detail?`<p class=meta>• ${esc(p.detail)}</p>`:''}</div>`).join('')}</div>`
 ${s.owner&&!sample(s)?'<button class=soft onclick="privateSettings()">Private admin link</button>':''}
 ${s.admin&&!s.owner&&!sample(s)?'<div class="pref stack"><b>Managing with a private link</b><p>Use Share sheet for guests. End access when you’re done on this device.</p><button onclick="endAccess()">End admin access</button></div>':''}
 ${s.admin&&!s.openList&&!s.closed?`<button class=soft onclick="change({action:'enableList'})">Allow people to add their own items</button>`:''}
-${s.admin?`<button onclick="change({action:'close'})">${s.closed?'Reopen':'Close'} sign-ups</button><small>${s.admin&&!s.owner&&!sample(s)?'Private access applies only to this sheet.':s.admin&&accountInfo.username&&!sample(s)?'You can manage this sheet from any device by logging in.':sample(s)?'Practice changes are saved only on this browser.':'Keep this browser’s site data or link your sheets to an account from All sheets.'}</small>`:''}</div>`
+${s.admin?`<button onclick="change({action:'close'})">${s.closed?'Reopen':'Close'} sign-ups</button><small>${s.admin&&!s.owner&&!sample(s)?'Private access applies only to this sheet.':s.admin&&accountInfo.username&&!sample(s)?'You can manage this sheet from any device by logging in.':practice?'Practice only. Nothing will be saved.':sample(s)?'Practice changes are saved only on this browser.':'Keep this browser’s site data or link your sheets to an account from All sheets.'}</small>`:''}</div>`
+if(practice)guideList(s)
 }
 function modal(title,html,submit,callback){
 dlg.innerHTML=`<form><div class=between><h2>${esc(title)}</h2><button type=button aria-label=Close class=bare onclick="dlg.close()">${icon('x')}</button></div>${html}<label class=trap aria-hidden=true>Website<input name=website autocomplete=off tabindex=-1></label><div id=check></div><p id=err role=alert hidden></p><button type=submit class=green>${submit}</button></form>`
-$('form').onsubmit=async e=>{e.preventDefault();let btn=e.submitter||e.target.querySelector('button[type=submit]');btn.disabled=true;try{await callback(new FormData(e.target))}catch(e){say(e.message)}finally{btn.disabled=false}}
+dlg.querySelector('form').onsubmit=async e=>{e.preventDefault();let btn=e.submitter||e.target.querySelector('button[type=submit]');btn.disabled=true;try{await callback(new FormData(e.target))}catch(e){say(e.message)}finally{btn.disabled=false}}
 if(!dlg.open)dlg.showModal();dlg.scrollTop=0
 }
 function customizeLink(){
@@ -200,7 +284,11 @@ try{await navigator.share({title:sheet.title,text:'Sign up for '+sheet.title,url
 catch(e){if(e.name!=='AbortError')say('Copy the link to share it instead.')}
 }
 }
-async function change(b){try{let data=await api(sheet.id,b);if(data.id!==sheet.id)return;sheet=data;dlg.close();details();if(b.action==='offer')say('Item added');if(b.action==='join')say('You’re signed up!')}catch(e){say(e.message)}}
+async function change(b){try{let data=await api(sheet.id,b);if(data.id!==sheet.id)return;sheet=data;dlg.close()
+if(data.id==='sampleTour'&&['offer','join'].includes(b.action)){
+ data.tourStage='done';data.admin=true;data.lastSpot=b.action==='offer'?data.slots.length-1:b.index
+}
+details();if(data.id==='sampleTour')return;if(b.action==='offer')say('Item added');if(b.action==='join')say('You’re signed up!')}catch(e){say(e.message)}}
 function detailField(value=''){
 const example=sheet.kind===0?'Two bottles of lemonade':'Type or quantity'
 return `<label>Item details (optional)<input name=detail maxlength=120 placeholder="${example}" value="${esc(value)}"></label><small>Recommended so others know what you’re bringing. Everyone with this sheet can see these details.</small>`
@@ -216,9 +304,9 @@ if(!name||(slot.custom&&!label))throw Error('Complete the required fields.')
 return change({action:'detail',index,pid,name,label,detail:f.get('detail').trim()})
 })
 }
-function join(index){modal('Sign up for '+sheet.slots[index].label,'<label>First name or nickname<input name="person" required maxlength=40 autofocus></label>'+detailField()+'<small>The organizer can see your name. Contact the organizer for changes or cancellations.</small>','Sign up',f=>{let name=f.get('person').trim();if(!name)throw Error('Enter a name');return change({action:'join',index,label:sheet.slots[index].label,name,detail:f.get('detail').trim()})})}
-function offer(){
-modal('Add my own item',`<label>What will you bring or do?<input name=item placeholder="${sheet.kind===0?'Fruit salad for 10':'Set up tables'}" maxlength=60 required autofocus></label><label>First name or nickname<input name=person maxlength=40 required></label>${detailField()}<small>Everyone with this sheet can see your item. Only you and the organizer can see your name. Contact the organizer for changes or cancellations.</small>`,'Add item',f=>{
+function join(index,button){signupForm(button,'Sign up for '+sheet.slots[index].label,'<label>First name or nickname<input name="person" required maxlength=40 autofocus></label>'+detailField()+'<small>The organizer can see your name. Contact the organizer for changes or cancellations.</small>','Sign up',f=>{let name=f.get('person').trim();if(!name)throw Error('Enter a name');return change({action:'join',index,label:sheet.slots[index].label,name,detail:f.get('detail').trim()})})}
+function offer(button){
+signupForm(button,'Add my own item',`<label>What will you bring or do?<input name=item placeholder="${sheet.kind===0?'Fruit salad for 10':'Set up tables'}" maxlength=60 required autofocus></label><label>First name or nickname<input name=person maxlength=40 required></label>${detailField()}<small>Everyone with this sheet can see your item. Only you and the organizer can see your name. Contact the organizer for changes or cancellations.</small>`,'Add item',f=>{
 let label=f.get('item').trim(),name=f.get('person').trim()
 if(!label||!name)throw Error('Enter an item and your name.')
 return change({action:'offer',label,name,detail:f.get('detail').trim()})
@@ -229,7 +317,7 @@ if(!sheet.admin)return
 if(sheet.slots[index].custom)return modal('Remove this item?','<p>This removes the item and its sign-up from the list.</p>','Remove item',()=>change({action:'leave',index,pid}))
 modal('Release this spot?','<p>Someone else will be able to sign up for it.</p>','Release spot',()=>change({action:'leave',index,pid}))}
 function addRow(slot={},index=null){
-$('#slots').insertAdjacentHTML('beforeend',`<div class=row><input name=label aria-label="Item or role" placeholder="Item or role" maxlength=60><input style="width:78px" type=number aria-label="Spots" name=max min=1 max=100 value=1 required><button type=button class=bare aria-label="Remove row" onclick="this.parentNode.remove()">${icon('x')}</button></div>`)
+$('#slots').insertAdjacentHTML('beforeend',`<div class=row><input name=label aria-label="Item or role" placeholder="Item or role" maxlength=60><input type=number inputmode=numeric aria-label="Spots" name=max min=1 max=100 value=1 required><button type=button class=bare aria-label="Remove row" onclick="this.parentNode.remove()">${icon('x')}</button></div>`)
 const row=$('#slots').lastElementChild
 row.querySelector('[name=label]').value=slot.label||''
 row.querySelector('[name=max]').value=slot.max||1
@@ -242,25 +330,29 @@ if(index!==null){
  }
 }
 }
-function createSheet(mode){
+function createSheet(mode='new'){
+ location.hash='editor/'+mode+(mode==='new'?'':'/'+sheet.id)
+}
+function sheetPage(mode){
 const editing=mode==='edit',copy=mode==='duplicate',original=sheet
 
-modal(editing?'Edit sheet':copy?'Duplicate sheet':'New sign-up sheet',`<label>Event name<input name=title placeholder="Friday night dinner" required maxlength=60></label><label>Type<select name=kind>${kinds.map((k,i)=>'<option value='+i+'>'+k+'</option>').join('')}</select></label><div class=eventSchedule><label>Date<input type=date name=date min="${editing&&original.date<today?original.date:today}" required></label><label>Start time<input type=time name=time required></label></div><label>Location<input name=place required maxlength=90></label><label>Notes (optional)<textarea name=notes maxlength=500></textarea></label><label class=openOption><input type=checkbox name=openList><span>Open list<small>Let people add their own items. You can leave the preset spots blank.</small></span></label><b>Preset items or roles and number of spots</b><div class=stack id=slots></div><button type=button onclick="addRow()">+ Add preset spot</button><small>${editing?'Existing sign-ups stay with their rows. Remove sign-ups first to delete an occupied row.':copy?'Your copy starts open with empty preset spots. Sign-ups and participant items stay on the original sheet.':accountInfo.username?'Saved to your account. You’ll also get a private admin link.':'No account needed. Save the private admin link after creating your sheet.'}</small>`,editing?'Save changes':copy?'Create copy':'Create sheet',async f=>{
+editorForm(mode,editing?'Edit sheet':copy?'Duplicate sheet':'New sign-up sheet',`<section class="box stack eventFields"><h2>Event details</h2><label>Event name<input name=title placeholder="Friday night dinner" required maxlength=60></label><label>Type<select name=kind>${kinds.map((k,i)=>'<option value='+i+'>'+k+'</option>').join('')}</select></label><div class=eventSchedule><label>Date<input type=date name=date min="${editing&&original.date<today?original.date:today}" required></label><label>Start time<input type=time name=time required></label></div><label>Location<input name=place required maxlength=90></label><label>Notes (optional)<textarea name=notes maxlength=500></textarea></label></section><section class="box stack spotFields"><h2>Sign-up spots</h2><label class=openOption><input type=checkbox name=openList><span>Open list<small>Let people add their own items. You can leave the preset spots blank.</small></span></label><div class=slotHead><b>Item or role</b><b>Spots</b></div><div class=stack id=slots></div><button type=button onclick="addRow()">+ Add preset spot</button><small>${mode==='tour'?'Practice only. Nothing will be published.':editing?'Existing sign-ups stay with their rows. Remove sign-ups first to delete an occupied row.':copy?'Your copy starts open with empty preset spots. Sign-ups and participant items stay on the original sheet.':accountInfo.username?'Saved to your account. You’ll also get a private admin link.':'No account needed. Save the private admin link after creating your sheet.'}</small></section>`,mode==='tour'?'Create practice sheet':editing?'Save changes':copy?'Create copy':'Create sheet',async f=>{
 const slots=[...$('#slots').children].map(row=>({
  label:row.querySelector('[name=label]').value.trim(),max:+row.querySelector('[name=max]').value,
  index:row.dataset.index===undefined?null:+row.dataset.index
 })).filter(t=>t.label)
 if(!slots.length&&!f.has('openList'))throw Error('Add a preset spot or select Open list.')
+if(mode==='tour')return practiceList(f,slots)
 const data=await api(editing?original.id:'',{...Object.fromEntries(f),rev:editing?original.rev:undefined,action:editing?'edit':'create',accountRequired:!!accountInfo.username,openList:f.has('openList'),kind:+f.get('kind'),slots})
 tab=0;dlg.close()
-if(editing)render()
+if(editing)location.replace('/#'+original.id)
 else{
  pendingLink={id:data.id,fragment:data.adminLink,created:true}
- location.hash=data.id
+ location.replace('/#'+data.id)
 }
 })
 if(editing||copy){
- const fields=$('form').elements
+ const fields=$('#sheetForm').elements
  for(const field of ['title','kind','time','date','notes','place'])fields.namedItem(field).value=original[field]??''
  fields.namedItem('openList').checked=original.openList
  if(copy){
@@ -269,6 +361,7 @@ if(editing||copy){
  }
  original.slots.forEach((slot,i)=>{if(!slot.custom)addRow(slot,editing?i:null)})
 }
+if(mode==='tour')return guideEditor()
 if(!$('#slots').children.length)addRow()
 }
 setInterval(async()=>{

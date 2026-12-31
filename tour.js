@@ -1,42 +1,113 @@
-// This walkthrough is entirely local. No real sheet or signup is created.
-function tour(step=0,demo={spots:2,slug:'youth-potluck',item:'Lemonade'}){
- const stages=[
-  ['Create a sheet','Hi, I’m Chip! Let’s plan a practice potluck. How many people should bring drinks?',`
-    <h3>Youth Night Potluck</h3>
-    <div class=between><label for=spots>Drinks · spots</label><select name=spots id=spots>${[1,2,3,4].map(n=>`<option ${demo.spots===n?'selected':''}>${n}</option>`).join('')}</select></div>`],
-  ['Share your link','Open Share sheet, then Customize link. Try a name here. On a real sheet, you can text the link or show a QR code.',`
-    <label>Practice link<span class=slugBox><span>pitchinlist.com/</span><input name=address value="${esc(demo.slug)}" required maxlength=48 pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*" minlength=3 title="Use letters, numbers and single hyphens."></span></label>
-    <small>This preview won’t reserve a name.</small>`],
-  ['Try a guest sign-up','You’re a guest now. Pick a drink and grab a spot. Guests can sign up without an account.',`
-    <div class=between><h3>Drinks</h3><b>${demo.spots} open</b></div>
-    <label>What will you bring?<select name=item>${['Lemonade','Apple juice','Sparkling water'].map(item=>`<option ${demo.item===item?'selected':''}>${item}</option>`).join('')}</select></label>`],
-  ['See who’s in','Nice work! Only the organizer can see the full list of names, edit entries, or remove them. Your practice run is complete.',`
-    <div class=between><h3>Drinks</h3><b>1 of ${demo.spots} filled</b></div>
-    <div class=bar style="margin:0"><div style="width:${100/demo.spots}%"></div></div>
-    <div class=between><b>Chip (guest)</b><span>${esc(demo.item)}</span></div>`]
- ]
- const [title,words,example]=stages[step]
- const mascot=$('.mascotButton svg').outerHTML
- dlg.innerHTML=`<form class=tour data-step="${step}">
-  <div class=between><span class=tag style="margin:0">Practice tour · ${step+1} of 4</span><button type=button class="bare link" onclick="dlg.close()">${step===3?'Finish':'Skip tour'}</button></div>
-  <div class=tourProgress aria-hidden=true>${stages.map((_,i)=>i<=step?'<span class=filled></span>':'<span></span>').join('')}</div>
-  <h2 tabindex=-1 id=tourTitle>${title}</h2>
-  <div class=guide>${mascot}<p>${words}</p></div>
-  <section class="pref stack">${example}</section>
-  <div class=row>${step?'<button type=button id=previous>Back</button>':''}<button class="wide green">${['Next','Preview sign-up','Claim practice spot','Create a real sheet'][step]}</button></div>
- </form>`
- if(!dlg.open)dlg.showModal()
- const form=dlg.querySelector('form')
- if(step)$('#previous').onclick=()=>tour(step-1,demo)
- form.onsubmit=e=>{
+// Page forms share the same validation and spam checks in the editor and list.
+function bindPageForm(form,save){
+ form.onsubmit=async e=>{
   e.preventDefault()
-  const f=new FormData(form)
-  if(step===0)demo.spots=Number(f.get('spots'))
-  if(step===1)demo.slug=f.get('address').toLowerCase()
-  if(step===2)demo.item=f.get('item')
-  if(step===3){dlg.close();createSheet();return}
-  tour(step+1,demo)
+  const button=form.querySelector('[type=submit]')
+  if(button.disabled)return
+  button.disabled=true
+  try{await save(new FormData(form))}
+  catch(error){say(error.message)}
+  finally{button.disabled=false}
  }
- $('#tourTitle').focus({preventScroll:true})
- dlg.scrollTop=0
+}
+const checks='<label class=trap aria-hidden=true>Website<input name=website autocomplete=off tabindex=-1></label><div id=check></div>'
+function editorForm(mode,title,fields,submit,save){
+ const practice=mode==='tour'
+ const back=['edit','duplicate'].includes(mode)?'/#'+sheet.id:accountInfo.username||accountInfo.legacy?'/#sheets':'/'
+ $('nav .row').innerHTML=practice?'<a href="/">Exit tour</a>':'<button onclick="home()">All sheets</button>'
+ main.innerHTML=`<div class=editor>
+  <div class=between><h1>${title}</h1>${practice?'<b class=tag>Practice</b>':'<a href="'+back+'">Cancel</a>'}</div>
+  <form id=sheetForm>${fields}
+   <div class=saveSheet>${checks}<button type=submit class="green wide">${submit}</button></div>
+  </form></div>`
+ $('.spotFields').append($('.saveSheet'))
+ bindPageForm($('#sheetForm'),save)
+}
+function signupForm(button,title,fields,submit,save){
+ $('#signup')?.remove()
+ const target=button.closest('.slot')||button.parentElement
+ target.insertAdjacentHTML('beforeend',`<form class="pref stack" id=signup>
+  <div class=between><h3>${esc(title)}</h3><button type=button class=bare aria-label=Cancel>${icon('x')}</button></div>
+  ${fields.replace(' autofocus','')}${checks}<button type=submit class=green>${submit}</button></form>`)
+ const form=$('#signup')
+ bindPageForm(form,save)
+ form.querySelector('button').onclick=()=>{
+  form.remove()
+  if(sheet.id==='sampleTour')guideList(sheet)
+  else button.focus()
+ }
+ if(sheet.id==='sampleTour'){
+  form.elements.person.value='Chip'
+  coach(form,2,'Try a nickname and add a detail like “two bottles of lemonade.” Tap Sign up to see the count change.')
+ }else{
+  form.querySelector('input').focus({preventScroll:true})
+  form.scrollIntoView({block:'nearest'})
+ }
+}
+function tour(){location.hash='tour'}
+function coach(target,pose,words,next,action){
+ const old=$('.guide .mascot')?.getBoundingClientRect()
+ $('.coach')?.remove()
+ $('.guided')?.classList.remove('guided')
+ const tip=document.createElement('aside')
+ tip.className='coach'
+ tip.dataset.step=pose
+ tip.innerHTML=`<div class=guide><div class=bubble><p>${esc(words)}</p>${next?'<button class=green type=button>'+next+'</button>':''}</div></div>`
+ tip.querySelector('.guide').prepend($('#chipArt').content.cloneNode(true))
+ if(action)tip.querySelector('button').onclick=action
+ target.before(tip)
+ target.classList.add('guided')
+ tip.setAttribute('aria-label',words)
+ tip.tabIndex=-1
+ tip.focus({preventScroll:true})
+ const art=tip.querySelector('svg')
+ const top=tip.getBoundingClientRect().top
+ if(top<0||top+tip.offsetHeight+Math.min(target.offsetHeight,280)>innerHeight)window.scrollBy(0,top-24)
+ if(matchMedia('(prefers-reduced-motion: no-preference)').matches&&old){
+  const pos=art.getBoundingClientRect()
+  art.animate([{transform:`translate(${old.left-pos.left}px,${old.top-pos.top}px) rotate(-12deg)`},{transform:'translateY(-16px) rotate(9deg)'},{transform:'none'}],{duration:540,easing:'ease-out'})
+ }
+}
+function guideEditor(){
+ const f=$('#sheetForm').elements
+ const date=new Date()
+ date.setDate(date.getDate()+7)
+ f.title.value='Youth Night Potluck'
+ f.date.value=iso(date)
+ f.time.value='18:00'
+ f.place.value='Fellowship Hall'
+ addRow({label:'Drinks',max:2})
+ addRow({label:'Dessert',max:3})
+ coach($('.eventFields'),0,'Hi, I’m Chip! I filled in a practice potluck. Try changing the name or date. Nothing here goes live.', 'Set up spots',()=>{
+  coach($('.openOption'),1,'Turn on Open list to let guests bring their own ideas. You can still ask for specific items.', 'Show me the items',()=>{
+   coach($('.slotHead'),2,'Two people can bring drinks. Try changing the number or adding another row, then create the practice sheet.')
+  })
+ })
+}
+function practiceList(f,slots){
+ sheet={id:'sampleTour',tourStage:'share',admin:false,title:f.get('title'),kind:+f.get('kind'),date:f.get('date'),time:f.get('time'),place:f.get('place'),notes:f.get('notes'),openList:f.has('openList'),slots:slots.map(s=>({...s,people:[]}))}
+ window.scrollTo(0,0)
+ details()
+}
+function guideList(s){
+ if(s.tourStage==='share'){
+  coach($('.detail>.between'),1,'Here’s your list! Tap Share sheet to try a guest link. Keep the private admin link for yourself.')
+ }else if(s.tourStage==='guest'){
+  coach(s.openList?$('.detail .box button').parentElement:$('.slot'),0,'Now you’re a guest. Pick an open spot'+(s.openList?' or add your own item':'')+'. No login needed.')
+ }else{
+  const row=document.querySelectorAll('.slot')[s.lastSpot]||$('.detail .box')
+  coach(row,3,'You’re in! You’re back in the organizer view. Try editing the details, removing an entry or closing sign-ups.', 'Make a real sheet',()=>createSheet())
+ }
+}
+function practiceShare(){
+ const bar=$('.detail>.between')
+ bar.innerHTML='<b>Practice sheet</b>'
+ bar.insertAdjacentHTML('afterend',`<form class="box stack" id=tryLink>
+  <label>Practice guest link<span class=slugBox><span>pitchinlist.com/</span><input name=slug required minlength=3 maxlength=48 pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*" value="youth-potluck"></span></label>
+  <button type=submit class=green>Open as a guest</button></form>`)
+ coach($('#tryLink'),1,'On a live sheet, choose Customize link to name it before texting your group. Try a name here without reserving it.')
+ bindPageForm($('#tryLink'),()=>{
+  sheet.tourStage='guest'
+  details()
+ })
 }
