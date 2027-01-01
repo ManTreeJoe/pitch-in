@@ -62,13 +62,28 @@ async function shareGuest(s,{copy=false,close=false}={}){
  }
 }
 function showLinkOptions(){
-const target=sheet
-const {url}=guestInvite(target)
-const image=qrImage(url)
-modal('Guest link & QR code',`<p>Anyone with this link can view the event and sign up without an account. It does not grant editing access.</p>
-<input id=manualGuest aria-label="Sheet link" readonly onclick="this.select()" value="${esc(url)}">
-${target.admin?`<button class=soft type=button onclick="customizeLink()">${target.slug?'Edit custom link':'Customize link'}</button>`:''}
-<div class=qr><img alt="Scan to open this sign-up sheet" src="${image}"><a download="pitch-in-qr.png" href="${image}">Download QR code</a></div>
-${nativeShare(target)?'<button type="button" id="sendLink">Share guest link</button>':''}`,'Copy link',()=>shareGuest(target,{copy:true,close:true}))
-if($('#sendLink'))$('#sendLink').onclick=()=>shareGuest(target,{close:true})
+ const target=sheet
+ const {url,title}=guestInvite(target)
+ const qr=qrcode(0,'M')
+ qr.addData(url)
+ qr.make()
+ modal('Guest link & QR code',`<input id=manualGuest aria-label="Sheet link" readonly onclick="this.select()" value="${esc(url)}">
+ <div class=qr>
+  <img alt="Scan to open this sign-up sheet" src="${qrImage(qr)}">
+  <div><small>Anyone with this link can sign up without an account. Only organizers can edit.</small>
+   ${target.admin?`<button class="bare link" type=button onclick="customizeLink()">${target.slug?'Edit custom link':'Customize link'}</button>`:''}
+   <a download="pitch-in-qr.png">Download QR code</a>
+  </div>
+ </div>
+ <section class=slideDownloads>
+  <div class=between><b>Download a slide</b><small>PNG</small></div>
+  <div class=slideGrid>
+   <a data-format="16x9" aria-label="Download 16:9 Wide slide, 1920 by 1080 PNG"><img alt=""><span>${icon('download')} 16:9 Wide</span></a>
+   <a data-format="1x1" aria-label="Download 1:1 Square slide, 1080 by 1080 PNG"><img alt=""><span>${icon('download')} 1:1 Square</span></a>
+  </div>
+ </section>
+ ${nativeShare(target)?'<button type="button" id="sendLink">Share guest link</button>':''}`,'Copy link',()=>shareGuest(target,{copy:true,close:true}))
+ $('.qr a').href=$('.qr img').src
+ if($('#sendLink'))$('#sendLink').onclick=()=>shareGuest(target,{close:true})
+ prepareSlides($('.slideGrid'),{url,title,qr})
 }

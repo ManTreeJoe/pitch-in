@@ -3,8 +3,9 @@ import fs from 'node:fs'
 const read=file=>fs.readFileSync(file,'utf8')
 const landing=read('landing.html')
 const mascot=landing.match(/<svg class=mascot[\s\S]*?<\/svg>/)[0]
+const scripts=['account-ui.js','features.js','tour.js','organizer.js','sharing.js','slides.js']
 const page=read('index.html')
- .replace('/*ACCOUNT_UI*/',()=>read('account-ui.js')+'\n'+read('features.js')+'\n'+read('tour.js')+'\n'+read('organizer.js')+'\n'+read('sharing.js'))
+ .replace('/*ACCOUNT_UI*/',()=>scripts.map(read).join('\n'))
  .replace('<!--WELCOME-->',()=>landing)
  .replaceAll('<!--MASCOT-->',()=>mascot)
 new Script(page.split('<script>')[1].split('</script>')[0])

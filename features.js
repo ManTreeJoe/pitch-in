@@ -107,14 +107,3 @@ async function installApp(){
  if(installEvent){const prompt=installEvent;installEvent=null;await prompt.prompt();return}
  modal('Install Pitch In','<p><b>iPhone or iPad</b> · Open this site in Safari, tap Share, then Add to Home Screen and Add.</p><p><b>Android or desktop</b> · In Chrome or Edge, open the browser menu and choose Install app or Add to Home screen.</p><small>An internet connection is needed to view and change sheets.</small>','Done',()=>dlg.close())
 }
-function qrImage(url){
- const qr=qrcode(0,'M')
- qr.addData(url);qr.make()
- const canvas=document.createElement('canvas'),size=qr.getModuleCount()
- canvas.width=canvas.height=(size+8)*10
- const pen=canvas.getContext('2d')
- pen.fillStyle='white';pen.fillRect(0,0,canvas.width,canvas.height)
- pen.fillStyle='#12372e'
- for(let i=0;i<size;i++)for(let j=0;j<size;j++)if(qr.isDark(i,j))pen.fillRect((j+4)*10,(i+4)*10,10,10)
- return canvas.toDataURL()
-}

@@ -297,3 +297,31 @@ await browser.shareGuest(linked)
 await browser.shareGuest({id:'sampleTour',code:'test'})
 assert.deepEqual(copies,['https://example.org/'+publicId,'https://example.org/youth-potluck'])
 console.log('Guest-only invitations, custom addresses, cancellation and copy fallback passed')
+
+// Long and unbroken names must stay in the title area of both slide formats.
+const slides={}
+runInNewContext(readFileSync('slides.js','utf8'),slides)
+const pen={measureText(text){return {width:Array.from(text).length*parseInt(this.font.split(' ')[1])}}}
+for(const title of ['Youth Group Potluck','W'.repeat(60),'🌮'.repeat(30),'Welcome to our monthly youth group volunteer sign-up dinner']){
+ for(const [width,height,initial] of [[946,210,112],[920,334,156]]){
+  const {lines,size}=slides.slideTitleLayout(pen,title,width,height,initial)
+  assert.equal(lines.join('').replaceAll(' ',''),title.replaceAll(' ',''))
+  assert.ok(lines.every(line=>line&&pen.measureText(line).width<=width))
+  assert.ok(lines.length*size<=height)
+ }
+}
+// Check whole-pixel QR modules and the quiet zone on both slide sizes.
+for(const width of [502,662]){
+ const count=33
+ const cells=[]
+ const qr={getModuleCount:()=>count,isDark:(r,c)=>r===c}
+ slides.paintQR({fillRect:(...args)=>cells.push(args)},qr,0,0,width)
+ assert.deepEqual(cells.shift(),[0,0,width,width])
+ assert.equal(cells.length,count)
+ const unit=Math.floor(width/(count+8))
+ for(const [x,y,w,h] of cells){
+  assert.ok(Number.isInteger(x)&&x===y&&w===unit&&h===unit)
+  assert.ok(x>=4*unit&&x+w<=width-4*unit)
+ }
+}
+console.log('Slide title fitting and QR margins passed')

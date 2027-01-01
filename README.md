@@ -38,6 +38,7 @@ Changing or removing the custom name retires that address and its QR code. Only 
 
 - Open an organizer-owned sheet to edit event information and preset spots, duplicate the event without sign-ups, or permanently delete it. The server rejects stale edits and prevents removal of occupied rows.
 - Use **Share** on any real sheet or its dashboard card to open your phone’s share menu. On browsers without sharing, **Copy link** copies the guest URL. **Link & QR** generates a downloadable QR code locally. Anyone with the code has the same access as someone with the link.
+- Under **Link & QR → Download a slide**, select **16:9 Wide** (1920 × 1080) for a screen or **1:1 Square** (1080 × 1080) for a post. Both PNGs include the sheet name, Chip, the guest address and its QR code. Download a fresh slide if you change the custom link.
 - New sign-ups appear on the organizer dashboard. It refreshes every minute while visible. Viewing a sheet clears its unread count.
 - Use **Install Pitch In** in the footer for phone installation. HTTPS is required. The service worker serves an offline notice and never stores private responses.
 - See the [privacy policy](https://pitchinlist.com/#privacy). The same D1 database continues to hold existing users and sheets. New tables are created automatically.
