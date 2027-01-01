@@ -40,11 +40,11 @@ const homepage=page.replace('<style>', `<meta property="og:type" content="websit
 <meta property="og:image" content="https://pitchinlist.com/pitch-in.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Pitch In asks who’s bringing the ice. Chip, a smiling clipboard, stands above an open sign-up spot.">
+<meta property="og:image:alt" content="Pitch In asks who’s bringing the ice. Clip, a smiling clipboard, stands above an open sign-up spot.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Pitch In · Simple sign-up sheets">
 <meta name="twitter:description" content="Plan a potluck or fill volunteer shifts with one link. No accounts required.">
-<meta name="twitter:image:alt" content="Chip, a smiling clipboard, asks who’s bringing the ice. One sign-up link for the whole group.">
+<meta name="twitter:image:alt" content="Clip, a smiling clipboard, asks who’s bringing the ice. One sign-up link for the whole group.">
 <meta name="twitter:image" content="https://pitchinlist.com/pitch-in.png">
 <style>`)
 const ready=new WeakSet()

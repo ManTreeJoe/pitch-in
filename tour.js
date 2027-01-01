@@ -52,7 +52,7 @@ function signupForm(button,title,fields,submit,save){
   else button.focus()
  }
  if(sheet.id==='sampleTour'){
-  form.elements.person.value='Chip'
+  form.elements.person.value='Clip'
   coach(form,2,form.elements.item
    ? 'Try adding something new, like a bag of ice. Tap Add item to put it on the list.'
    : 'Try a nickname and add a detail, like a flavor or quantity. Tap Sign up to see the count change.')
@@ -70,7 +70,7 @@ function coach(target,pose,words,next,action){
  tip.className='coach'
  tip.dataset.step=pose
  tip.innerHTML=`<div class=guide><div class=bubble><p>${esc(words)}</p>${next?'<button class=green type=button>'+next+'</button>':''}</div></div>`
- tip.querySelector('.guide').prepend($('#chipArt').content.cloneNode(true))
+ tip.querySelector('.guide').prepend($('#mascotArt').content.cloneNode(true))
  if(action)tip.querySelector('button').onclick=action
  target.before(tip)
  target.classList.add('guided')
@@ -95,7 +95,7 @@ function guideEditor(){
  f.place.value='Fellowship Hall'
  addRow({label:'Drinks',max:2})
  addRow({label:'Dessert',max:3})
- coach($('.eventFields'),0,'Hi, I’m Chip! I filled in a practice potluck. Try changing the name or date. Nothing here goes live.', 'Set up spots',()=>{
+ coach($('.eventFields'),0,'Hi, I’m Clip! I filled in a practice potluck. Try changing the name or date. Nothing here goes live.', 'Set up spots',()=>{
   coach($('.openOption'),1,'Turn on Open list to let guests bring their own ideas. You can still ask for specific items.', 'Show me the items',()=>{
    coach($('.slotHead'),2,'Set how many people can claim each item. Try adding a row, then create your practice sheet.')
   })

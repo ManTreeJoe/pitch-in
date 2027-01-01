@@ -30,14 +30,14 @@ function slideArt(source,width,height){
 }
 async function prepareSlides(grid,invitation){
  try{
-  const [chip,logo]=await Promise.all([
-   slideArt($('#chipArt').content.querySelector('svg'),1000,892),
+  const [mascot,logo]=await Promise.all([
+   slideArt($('#mascotArt').content.querySelector('svg'),1000,892),
    slideArt($('.brand svg'),176,176)
   ])
   if(!grid.isConnected)return
   for(const link of grid.querySelectorAll('a')){
    const format=link.dataset.format
-   const image=renderSlide(invitation,chip,logo,format==='1x1')
+   const image=renderSlide(invitation,mascot,logo,format==='1x1')
    link.download='pitch-in-'+new URL(invitation.url).pathname.slice(1)+'-'+format+'.png'
    link.href=image
    link.querySelector('img').src=image
@@ -72,7 +72,7 @@ function slideTitleLayout(ctx,title,width,height,initialSize){
  }
 }
 
-function renderSlide({title,url,qr},chip,logo,square){
+function renderSlide({title,url,qr},mascot,logo,square){
  const canvas=document.createElement('canvas')
  canvas.width=square?1080:1920
  canvas.height=1080
@@ -89,7 +89,7 @@ function renderSlide({title,url,qr},chip,logo,square){
  ctx.drawImage(logo,logoX,logoY,mark,mark)
  ctx.fillText('Pitch In',logoX+mark+12,logoY+mark*.54)
 
- // Fit the complete name in its own area, separate from Chip and the QR code.
+ // Fit the complete name in its own area, separate from Clip and the QR code.
  const {lines,size}=slideTitleLayout(ctx,title,square?946:920,square?210:334,square?112:156)
  const textX=square?540:112,textY=(square?233:357)-(lines.length-1)*size/2
  ctx.textAlign=square?'center':'left'
@@ -106,8 +106,8 @@ function renderSlide({title,url,qr},chip,logo,square){
  ctx.closePath()
  ctx.fill()
 
- if(square)ctx.drawImage(chip,30,510,440,392)
- else ctx.drawImage(chip,90,546,530,473)
+ if(square)ctx.drawImage(mascot,30,510,440,392)
+ else ctx.drawImage(mascot,90,546,530,473)
  ctx.fillStyle=green
  ctx.save()
  ctx.translate(square?213:779,square?438:685)
