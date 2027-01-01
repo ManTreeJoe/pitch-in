@@ -43,6 +43,10 @@ Changing or removing the custom name retires that address and its QR code. Only 
 - Use **Install Pitch In** in the footer for phone installation. HTTPS is required. The service worker serves an offline notice and never stores private responses.
 - See the [privacy policy](https://pitchinlist.com/#privacy). The same D1 database continues to hold existing users and sheets. New tables are created automatically.
 
+## Optional tip link
+
+Set `TIP_URL` on the Cloudflare Worker to a public HTTPS tipping page you control. The **Buy me a coffee** button opens that page in a new tab without sharing the sheet address. The button stays hidden if the URL is missing or invalid. Never use a payment API key or a private dashboard URL. To preview the button locally, run `TIP_URL=https://example.org/coffee npm run dev`.
+
 ## Cloudflare settings for email and spam protection
 
 Open **Workers & Pages → pitch-in → Settings → Variables and Secrets** on your production Worker. Use runtime secrets for the values below, including the sender and site key so they persist across Wrangler deployments. Never commit credentials. The Turnstile site key is public in the browser.

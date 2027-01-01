@@ -13,6 +13,15 @@ const graphic=await app.fetch(new Request('https://pitchinlist.com/pitch-in.png'
 assert.equal(graphic.headers.get('content-type'),'image/png')
 const png=new DataView(await graphic.arrayBuffer())
 assert.deepEqual([png.getUint32(16),png.getUint32(20)],[1200,630])
+const tipPage=async(TIP_URL,path='/')=>(await app.fetch(new Request('https://pitchinlist.com'+path),{DB,TIP_URL})).text()
+for(const invalid of [undefined,'','no link','http://example.org/','javascript:alert(1)','https://name:password@example.org']){
+ assert.doesNotMatch(await tipPage(invalid),/Buy me a coffee/)
+}
+for(const path of ['/','/youth-potluck?tip=ignored']){
+ const html=await tipPage('https://example.org/coffee?x=1&y=2',path)
+ assert.match(html,/<footer>[\s\S]*<a class="coffee" href="https:\/\/example\.org\/coffee\?x=1&amp;y=2" target="_blank" rel="noopener noreferrer">[\s\S]*Buy me a coffee<\/a>[\s\S]*<\/footer>/)
+}
+console.log('Optional footer tip link passed')
 let owner=crypto.randomUUID(),a=crypto.randomUUID(),b=crypto.randomUUID()
 const cookies=new Map()
 async function authenticate(device,action,password='demo-only-password',username='organizer'){

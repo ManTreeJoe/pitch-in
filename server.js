@@ -47,6 +47,20 @@ const homepage=page.replace('<style>', `<meta property="og:type" content="websit
 <meta name="twitter:image:alt" content="Clip, a smiling clipboard, asks who’s bringing the ice. One sign-up link for the whole group.">
 <meta name="twitter:image" content="https://pitchinlist.com/pitch-in.png">
 <style>`)
+// Only the site owner sets the public tip destination. Never include the current sheet URL.
+function tipLink(value){
+ if(!value)return ''
+ let url
+ try{url=new URL(value)}catch{return ''}
+ if(url.protocol!=='https:'||url.username||url.password)return ''
+ const href=url.href.replaceAll('&','&amp;').replaceAll('"','&quot;')
+ return `<a class="coffee" href="${href}" target="_blank" rel="noopener noreferrer">
+ <svg width="25" height="25" viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M8 7c2-2-2-3 0-5m5 5c2-2-2-3 0-5m5 5c2-2-2-3 0-5M20 11h2a4 4 0 0 1 0 8h-3M3 25h20"/>
+  <path fill="#fffdf5" d="M4 10h16v5a8 8 0 0 1-16 0Z"/>
+  <path fill="#e46846" stroke="none" d="M12 20c-1-1-4-3-4-5a2.2 2.2 0 0 1 4-1 2.2 2.2 0 0 1 4 1c0 2-3 4-4 5Z"/>
+ </svg>Buy me a coffee</a>`
+}
 const ready=new WeakSet()
 export default {async fetch(req,env,ctx) {
  const {DB}=env
@@ -55,7 +69,10 @@ export default {async fetch(req,env,ctx) {
   const [mime,data]=assets[url.pathname]
   return new Response(Uint8Array.from(atob(data),c=>c.charCodeAt(0)),{headers:{'Content-Type':mime,'Cache-Control':'no-cache'}})
  }
- if(!['/api','/account'].includes(url.pathname))return new Response(url.pathname==='/'?homepage:page,{headers:{'Content-Type':'text/html;charset=utf-8','Referrer-Policy':'no-referrer',...(url.pathname==='/'?{}:{'X-Robots-Tag':'noindex, nofollow'})}})
+ if(!['/api','/account'].includes(url.pathname)){
+  const html=url.pathname==='/'?homepage:page
+  return new Response(html.replace('<!--TIP_LINK-->',()=>tipLink(env.TIP_URL)),{headers:{'Content-Type':'text/html;charset=utf-8','Referrer-Policy':'no-referrer',...(url.pathname==='/'?{}:{'X-Robots-Tag':'noindex, nofollow'})}})
+ }
  const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
  const device=req.headers.get('x-device')
  if(!/^[a-f0-9-]{36}$/.test(device||''))return reply('Device key missing',400)
