@@ -20,6 +20,17 @@ dialog form{grid-template-columns:minmax(0,1fr)}dialog .row input[name=label]{fl
 #tryLink .slugBox{overflow-wrap:anywhere}
 @media(max-width:600px){footer{gap:12px;padding-inline:12px}}
 
+.shareActions,.cardActions{display:flex;align-items:center;gap:8px}
+.cardActions .green{flex:1}
+.shareActions button,.cardActions button{min-height:44px;padding:10px 13px;gap:7px}
+.shareActions .linkOptions{color:#17644e;font-size:14px}
+@media(max-width:405px){
+ .detail>.between:has(.shareActions)>button{padding:10px 6px;font-size:14px}
+ .shareActions{gap:6px}
+ .shareActions button{padding:10px;gap:5px;font-size:14px}
+}
+#guestStatus:empty{display:none}
+#guestStatus{color:#155b46}
 .qr{text-align:center}.qr img{display:block;margin:auto;width:min(200px,100%)}.qr a{color:#17644e;font-size:14px}
 @media(display-mode:standalone){#install{display:none}}
 .slugBox{display:flex;align-items:center;padding-left:10px;flex-wrap:wrap;border:1px solid #bdcdc3;border-radius:12px;background:#f6f9f6;color:#50665a;font-weight:400}
@@ -103,7 +114,7 @@ dialog form{grid-template-columns:minmax(0,1fr)}dialog .row input[name=label]{fl
 <script>
 const $=q=>document.querySelector(q),main=$('main'),dlg=$('dialog')
 $('.brand svg').innerHTML+='<path d="M13 22l6 6 12-14" fill="none" stroke="white" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>'
-const icon=n=>'<svg class=ico viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.9 stroke-linecap=round stroke-linejoin=round><path d="'+({plus:'M12 4v16M4 12h16',user:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a8 5 0 0 1 16 0v2',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',pin:'M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',x:'M6 6l12 12M6 18L18 6'})[n]+'"/></svg>'
+const icon=n=>'<svg class=ico viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.9 stroke-linecap=round stroke-linejoin=round><path d="'+({share:'M12 15V2M7 7l5-5 5 5M8 10H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-3',copy:'M10 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2M16 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h1',plus:'M12 4v16M4 12h16',user:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a8 5 0 0 1 16 0v2',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',pin:'M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',x:'M6 6l12 12M6 18L18 6'})[n]+'"/></svg>'
 const kinds=['Potluck','Volunteer','Activity']
 function art(k){
 return '<svg viewBox="0 0 340 180" xmlns="http://www.w3.org/2000/svg"><defs><filter id="grain"><feTurbulence baseFrequency=".68" numOctaves="3" stitchTiles="stitch"/></filter></defs><g stroke="#23352e" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" fill="none"><ellipse cx="177" cy="150" rx="80" ry="7" fill="#442702" opacity=".13" stroke="none"/>'+[
@@ -173,7 +184,7 @@ $('.grid').innerHTML=list.filter(s=>(tab===2?mine(s):tab===1?s.date<today:s.date
 <article class=card onclick="location.hash='${s.id}'"><div class=art style="background:${['#ffe7a2','#dcd5fa','#ffd3b8'][s.kind]}">${art(s.kind)}<div class=date><b>${date(s).toLocaleString('en-US',{month:'short'})}</b>${date(s).getDate()}</div></div>
 <div class=inside>${s.unread?`<b class=notice>${s.unread} new sign-up${s.unread===1?'':'s'}</b>`:''}<span class=tag>${kinds[s.kind]}</span><h2>${esc(s.title)}</h2>
 <div class=meta>${icon('clock')}${date(s).toLocaleString('en-US',{weekday:'long'})} · ${time(s)}</div><div class=meta>${icon('pin')}${esc(s.place)}</div><div class=fill></div>${stats(s)}
-<button class="wide green">View sheet</button></div></article>`).join('')||'<p>'+(query?'No matching sheets.':tab===2?'Your sign-ups will appear here.':tab?'No past sheets yet.':'Create a new sheet to get started.')+'</p>'
+<div class=cardActions><button class=green>View sheet</button>${sample(s)?'':`<button class=soft onclick="event.stopPropagation();shareGuest(list.find(item=>item.id==='${s.id}'))">${shareLabel(s)}</button>`}</div></div></article>`).join('')||'<p>'+(query?'No matching sheets.':tab===2?'Your sign-ups will appear here.':tab?'No past sheets yet.':'Create a new sheet to get started.')+'</p>'
 }
 /*ACCOUNT_UI*/
 async function render(){
@@ -235,7 +246,7 @@ cards()
 function details(){
 let s=sheet
 const practice=s.id==='sampleTour'
-main.innerHTML=`<div class="detail stack"><div class="between wrap">${practice?'<b>Practice sheet</b>': '<button onclick="home()">All sheets</button>'}${practice?(s.tourStage==='share'?'<button class=green id=tryShare onclick="practiceShare()">Share sheet</button>':'') : sample(s)?'<b>Practice sheet</b>':'<button class=green onclick="share()">Share sheet</button>'}</div>
+main.innerHTML=`<div class="detail stack"><div class="between wrap">${practice?'<b>Practice sheet</b>': '<button onclick="home()">All sheets</button>'}${practice?(s.tourStage==='share'?'<button class=green id=tryShare onclick="practiceShare()">Share sheet</button>':'') : sample(s)?'<b>Practice sheet</b>':`<div class=shareActions><button class=linkOptions onclick="showLinkOptions()">Link &amp; QR</button><button class=green onclick="shareGuest(sheet)">${shareLabel(s)}</button></div>`}</div>
  ${s.admin&&!sample(s)?`<div class=actionsheet><button onclick="createSheet('edit')">Edit sheet</button><button onclick="createSheet('duplicate')">Duplicate</button><button style="color:#9e392c" onclick="deleteSheet()">Delete</button></div>`:''}
 <div class="box stack"><div>${s.unread?`<div class=notice>${s.unread} new sign-up${s.unread===1?'':'s'}</div>`:''}<span class=tag>${kinds[s.kind]}</span><h1>${esc(s.title)}</h1><div class=meta>${icon('clock')}${date(s).toLocaleDateString('en-US',{dateStyle:'full'})} · ${time(s)}</div><div class=meta>${icon('pin')}${esc(s.place)}</div></div><p style="white-space:pre-wrap">${esc(s.notes||'')}</p><div>${stats(s)}</div>
 ${s.openList&&!s.closed&&s.date>=today?`<div class=stack><button class=green onclick="offer(this)">${icon('plus')}Add my own item</button>${s.slots.length?'':'<p>Be the first to add something.</p>'}</div>`:''}
@@ -246,7 +257,7 @@ ${s.admin?`<button class="bare link" onclick="editDetail(${i},'${p.id}')">Edit</
 <button class="bare link" onclick="removeSpot(${i},'${p.id}')">Remove</button>`:''}</div></div>`:''}
 ${p.detail?`<p class=meta>• ${esc(p.detail)}</p>`:''}</div>`).join('')}</div>`).join('')}</div>
 ${s.owner&&!sample(s)?'<button class=soft onclick="privateSettings()">Private admin link</button>':''}
-${s.admin&&!s.owner&&!sample(s)?'<div class="pref stack"><b>Managing with a private link</b><p>Use Share sheet for guests. End access when you’re done on this device.</p><button onclick="endAccess()">End admin access</button></div>':''}
+${s.admin&&!s.owner&&!sample(s)?'<div class="pref stack"><b>Managing with a private link</b><p>Share only the guest link. End access when you’re done on this device.</p><button onclick="endAccess()">End admin access</button></div>':''}
 ${s.admin&&!s.openList&&!s.closed?`<button class=soft onclick="change({action:'enableList'})">Allow people to add their own items</button>`:''}
 ${s.admin?`<button onclick="change({action:'close'})">${s.closed?'Reopen':'Close'} sign-ups</button><small>${s.admin&&!s.owner&&!sample(s)?'Private access applies only to this sheet.':s.admin&&accountInfo.username&&!sample(s)?'You can manage this sheet from any device by logging in.':practice?'Practice only. Nothing will be saved.':sample(s)?'Practice changes are saved only on this browser.':'Keep this browser’s site data or link your sheets to an account from All sheets.'}</small>`:''}</div>`
 if(practice)guideList(s)
@@ -255,39 +266,6 @@ function modal(title,html,submit,callback){
 dlg.innerHTML=`<form><div class=between><h2>${esc(title)}</h2><button type=button aria-label=Close class=bare onclick="dlg.close()">${icon('x')}</button></div>${html}<label class=trap aria-hidden=true>Website<input name=website autocomplete=off tabindex=-1></label><div id=check></div><p id=err role=alert hidden></p><button type=submit class=green>${submit}</button></form>`
 dlg.querySelector('form').onsubmit=async e=>{e.preventDefault();let btn=e.submitter||e.target.querySelector('button[type=submit]');btn.disabled=true;try{await callback(new FormData(e.target))}catch(e){say(e.message)}finally{btn.disabled=false}}
 if(!dlg.open)dlg.showModal();dlg.scrollTop=0
-}
-function customizeLink(){
- const target=sheet
- if(!target.admin||sample(target))return
- modal('Customize link',`<label>Sheet address
- <span class=slugBox><span>${esc(location.host)}/</span><input name=slug value="${esc(target.slug||'')}" placeholder="youth-potluck" maxlength=48 autocapitalize=none spellcheck=false autofocus></span></label>
- <small>Use 3–48 letters, numbers or hyphens. A custom link is easier to guess. Anyone with it can view event details and sign up, so leave out names and private information.</small>
- ${target.slug?`<p>Changing or clearing this name retires its old link and QR code. Your original random link always works.</p><button type=button class=soft onclick="this.form.elements.slug.value='';this.form.requestSubmit(this.form.querySelector('button.green'))">Use original link</button>`:''}
- <button type=button class="bare link" onclick="share()">Back to sharing</button>`,'Save link',async f=>{
-  const slug=f.get('slug').trim().toLowerCase()
-  if(!slug&&!target.slug)throw Error('Enter a link name.')
-  const updated=await api(target.id,{action:'link',slug,previous:target.slug||''})
-  if(sheet.id!==updated.id)return
-  sheet=updated
-  history.replaceState(null,'','/'+(updated.slug||updated.code))
-  details()
-  share()
- })
-}
-function share(){
-const url=location.origin+'/'+(sheet.slug||sheet.code)
-const image=qrImage(url)
-modal('Share sheet',`<p>Anyone with this link can view the event and sign up without an account. Only organizers see the full list of names. This guest link does not grant editing access.</p>
-${sheet.admin?`<button class=soft type=button onclick="customizeLink()">${sheet.slug?'Edit custom link':'Customize link'}</button>`:''}
-<div class=qr><img alt="Scan to open this sign-up sheet" src="${image}"><a download="pitch-in-qr.png" href="${image}">Download QR code</a></div><input aria-label="Sheet link" readonly onclick="this.select()" value="${esc(url)}">
-${navigator.share?'<button type="button" id="sendLink">Share via Messages or other apps</button>':''}`,'Copy link',async()=>{
-try{await navigator.clipboard.writeText(url);dlg.close();say('Link copied')}
-catch{$('dialog input').select();say('Select and copy the link above.')}
-})
-if($('#sendLink'))$('#sendLink').onclick=async()=>{
-try{await navigator.share({title:sheet.title,text:'Sign up for '+sheet.title,url});dlg.close()}
-catch(e){if(e.name!=='AbortError')say('Copy the link to share it instead.')}
-}
 }
 async function change(b){
  const view=viewId

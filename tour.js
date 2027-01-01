@@ -125,7 +125,7 @@ function practiceShare(){
  bar.insertAdjacentHTML('afterend',`<form class="box stack" id=tryLink>
   <label>Practice guest link<span class=slugBox><span>pitchinlist.com/</span><input name=slug required minlength=3 maxlength=48 pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*" value="youth-potluck"></span></label>
   <button type=submit class=green>Open as a guest</button></form>`)
- coach($('#tryLink'),1,'On a live sheet, choose Customize link to name it before texting your group. Try a name here without reserving it.')
+ coach($('#tryLink'),1,'On a live sheet, tap Share or Copy link to invite guests. Use Link & QR to customize it. Try a name here without reserving it.')
  bindPageForm($('#tryLink'),()=>{
   sheet.tourStage='guest'
   details()

@@ -1,3 +1,5 @@
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
 import {DatabaseSync} from 'node:sqlite'
 import http from 'node:http'
 import './build.js'
@@ -268,3 +270,30 @@ assert.equal((await manageWith(accountSheet.adminLink.split('/')[2],undefined,ac
 assert.equal((await rotate('revokeAdminLink',owner,accountSheet.id))[0],200)
 assert.equal((await call(owner,accountSheet.id))[1].owner,true)
 console.log('Account-free creation, private link isolation, replacement and revocation passed')
+
+// Share as a creator with a one-time admin link still on screen.
+const organizerSheet={...privateView,adminLink:created.adminLink}
+const invitations=[],copies=[]
+const browser={
+ location:new URL('https://example.org/'+created.adminLink),
+ viewId:1,dlg:{open:false},say(){},sample:s=>s.id.startsWith('sample'),
+ navigator:{
+  share:async data=>invitations.push({...data}),
+  clipboard:{writeText:async url=>copies.push(url)}
+ }
+}
+runInNewContext(readFileSync('sharing.js','utf8'),browser)
+await browser.shareGuest(organizerSheet)
+assert.deepEqual(invitations,[{title:privateView.title,text:'Sign up for '+privateView.title,url:'https://example.org/'+publicId}])
+await browser.shareGuest(linked)
+assert.equal(invitations[1].url,'https://example.org/youth-potluck')
+browser.navigator.share=async()=>{throw new DOMException('Canceled','AbortError')}
+await browser.shareGuest(organizerSheet)
+assert.deepEqual(copies,[])
+browser.navigator.share=async()=>{throw new Error('Unavailable')}
+await browser.shareGuest(organizerSheet)
+delete browser.navigator.share
+await browser.shareGuest(linked)
+await browser.shareGuest({id:'sampleTour',code:'test'})
+assert.deepEqual(copies,['https://example.org/'+publicId,'https://example.org/youth-potluck'])
+console.log('Guest-only invitations, custom addresses, cancellation and copy fallback passed')

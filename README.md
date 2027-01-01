@@ -12,7 +12,7 @@ A mobile-friendly sign-up sheet for potlucks, activities and volunteer shifts. O
 
 ## Private admin links
 
-After creating a sheet, save the **private admin link** in a password manager. It is shown once. Anyone who opens it can view participant names, edit or delete this sheet and manage sign-ups. Send guests the separate link or QR code from **Share sheet**.
+After creating a sheet, save the **private admin link** in a password manager. It is shown once. Anyone who opens it can view participant names, edit or delete this sheet and manage sign-ups. Use **Share guest link** to send the public invitation while keeping the private link on screen.
 
 - The original browser owns sheets created while signed out. For signed-in organizers the account owns the sheet. Owners can use **Private admin link** to generate, replace or disable a link, including on older sheets. Changing the public link does not revoke the admin link.
 - Each link carries a random token in the URL fragment. The app removes it from the address bar, keeps it in tab storage and authenticates sheet requests against a stored digest. **End admin access** clears that tab's access. Replacement or revocation blocks future requests with the old link. A link does not grant account access or the ability to replace itself.
@@ -30,14 +30,14 @@ Anyone with a sheet URL can view event information and item details. Avoid sensi
 
 On the homepage, select **Take a tour** or tap Chip to try a practice potluck. Chip guides you through the full-page editor, guest link preview, inline sign-up and organizer controls. Practice data stays in memory. Leaving the tour discards it without creating a sheet, claiming an address or saving a sign-up.
 
-On a real sheet, the organizer can select **Share sheet → Customize link** and enter a name such as `youth-potluck`. Use 3–48 letters, numbers or single hyphens. System paths, ID formats and previously claimed names are reserved. Choose the default random address if the event should be hard to guess. The app does not restrict attendance to invited guests.
+On a real sheet, the organizer can select **Link & QR → Customize link** and enter a name such as `youth-potluck`. Use 3–48 letters, numbers or single hyphens. System paths, ID formats and previously claimed names are reserved. Choose the default random address if the event should be hard to guess. The app does not restrict attendance to invited guests.
 
 Changing or removing the custom name retires that address and its QR code. Only the same sheet can reuse the name. Random links continue to work. Deleted sheets leave their custom names reserved to prevent old invitations from reaching another event.
 
 ## Version 1.1
 
 - Open an organizer-owned sheet to edit event information and preset spots, duplicate the event without sign-ups, or permanently delete it. The server rejects stale edits and prevents removal of occupied rows.
-- **Share sheet** generates a downloadable QR code locally. Anyone with the code has the same access as someone with the link.
+- Use **Share** on any real sheet or its dashboard card to open your phone’s share menu. On browsers without sharing, **Copy link** copies the guest URL. **Link & QR** generates a downloadable QR code locally. Anyone with the code has the same access as someone with the link.
 - New sign-ups appear on the organizer dashboard. It refreshes every minute while visible. Viewing a sheet clears its unread count.
 - Use **Install Pitch In** in the footer for phone installation. HTTPS is required. The service worker serves an offline notice and never stores private responses.
 - See the [privacy policy](https://pitchinlist.com/#privacy). The same D1 database continues to hold existing users and sheets. New tables are created automatically.
